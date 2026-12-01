@@ -18,6 +18,7 @@ Zasebna HTML evidenca za iPhone. Koda je na GitHub Pages, transakcije pa ostanej
 
 - Pri ponovnem uvozu nespremenjene datoteke se obvestila ne podvojijo.
 - **Avtorizacija kartice** se označi kot avtorizacija in se ne prišteje med izdatke, če je pozneje na voljo končna transakcija. Tudi brez končne transakcije avtorizacija ni knjižena poraba.
+- **Kartično POS obvestilo + poznejša knjižba**: če se ujemajo trgovec, znesek in smiselno časovno okno (do 30 dni), aplikacija poveže nedvoumen par. V porabi in običajnem seznamu ostane prvotni nakup; knjižbo lahko razkriješ s potrditvenim poljem »Prikaži tudi povezane bančne knjižbe«. Noben izvirni zapis se ne izbriše. Dva resnična nakupa enake vrednosti se ne združita samodejno, če je povezava dvoumna. Datum brez časovnega žiga je samo datum uvoza, zato je ujemanje ocena in ga je treba preveriti.
 - Več enakih odlivov brez časovnega žiga ostane v evidenci kot več ločenih zapisov. Enak znesek sam po sebi ne pomeni podvojitve.
 - **Prenosi sredstev** so ločeni od običajne porabe (tudi priliv in odliv istega prenosa).
 - Če datum v obvestilu ni naveden, se za razvrstitev začasno uporabi dan uvoza in vrstica dobi opozorilo. Mesečni seštevki zato niso bančni izpisek.

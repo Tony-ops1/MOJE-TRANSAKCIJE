@@ -31,6 +31,11 @@ select{width:auto;max-width:50%}.list{border-radius:20px;overflow:hidden;border:
 .details{flex:1;min-width:0}.name{font-weight:700;font-size:15px;overflow-wrap:anywhere}.meta{color:#a1b9ce;font-size:11px;margin-top:6px}.amount{font-weight:750;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:4px}.negative{color:#ffb9c1}.positive{color:#9befc6}
 .edit{font-size:12px;margin-top:9px;padding:0;background:transparent;border:0;color:#8cdaff;text-decoration:underline}
 .flag{font-size:10px;border:1px solid #b79348;color:#ffe3a3;border-radius:20px;padding:2px 5px;margin-left:4px}
+.flag.linked{color:#b4edcf;border-color:#437c6a}
+.linked-options{font-size:12px;color:#b8d5e7;padding:9px 5px 13px}
+.linked-options label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.linked-options input{width:auto;accent-color:#58b7e5}
+.linked-options small{color:#9db7c7}
 .empty{color:#b0c9d9;padding:34px 20px;text-align:center;line-height:1.6;font-size:14px}
 .panel{background:#11263a;border:1px solid #33506a;border-radius:19px;padding:17px;margin-top:17px}
 .panel p,details p,li{color:#bdd1e2;font-size:13px;line-height:1.55}
@@ -47,7 +52,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <div class="hero"><small>Poraba v tem mesecu</small><strong id="spent">0,00 €</strong><p>Informativna poraba iz prejetih obvestil · ni uradno bančno stanje</p></div>
 <div class="stats"><div class="stat"><small>Prilivi</small><strong id="income">0,00 €</strong></div><div class="stat"><small>Dvigi ATM</small><strong id="atm">0,00 €</strong></div></div>
 <div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
-<p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov in lahko popravi napačen predznak starih nakazil. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
+<p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov. Obvestilo o POS plačilu in poznejši ustrezni odliv se pri ujemanju zneska, trgovca in datuma povežeta, zato se v porabo prištejeta le enkrat. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi povezane bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
 <div class="panel" id="form" hidden>
 <h2 id="formtitle">Dodaj transakcijo</h2>
 <label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
@@ -69,7 +74,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo.</p>
 <label for="restore">Obnovi iz datoteke JSON</label><input id="restore" type="file" accept=".json,application/json">
 </details>
-<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila; nakazila med lastnimi računi niso poraba. Zapise brez datuma začasno pripišemo dnevu uvoza. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
+<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila; povezane bančne knjižbe se ne prištejejo dvakrat; nakazila med lastnimi računi niso poraba. Zapise brez datuma začasno pripišemo dnevu uvoza. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
 </main>
 <script>
 (function(){
@@ -184,7 +189,7 @@ function parseIntesaBlock(raw,ordinal){
  const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
  return {id:"i-"+sourceKey,date:date.toISOString(),receivedAt:new Date().toISOString(),description,amount,kind,
    direction,merchantKey:merchant?merchant.key:null,source:"intesa-txt",sourceKey,review:false,
-   dateEstimated,status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null};
+   dateEstimated,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null};
 }
 function parseIntesaFile(input){
  const parts=splitIntesaLog(input),seen=new Map(),result=[];
@@ -212,18 +217,77 @@ function receive(text){
  try{persist();show("Zabeleženo: "+row.description+" · "+format(row.amount));render()}
  catch{rows.shift();show("Shranjevanje ni uspelo. Preveri nastavitve shrambe Safarija.",true)}
 }
+
+/* Povezovanje obvestila o kartičnem nakupu in poznejše bančne knjižbe.
+   Zapisi se ne brišejo. Povežemo samo zneskovno in časovno smiselne,
+   nedvoumne pare istega trgovca. Enaki nakupi se ne združujejo. */
+function merchantIdentity(r){
+ const raw=norm(String(r.merchantKey||"")+" "+String(r.description||""))
+   .toLocaleUpperCase("sl-SI").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ const brands=[[/LIDL/,"LIDL"],[/BIG\s*BANG|BIGBANG/,"BIGBANG"],[/MCDONALD/,"MCDONALDS"],
+   [/AIRCASH/,"AIRCASH"],[/MAMBINO/,"MAMBINO"],[/MERCATOR/,"MERCATOR"],
+   [/HOFER/,"HOFER"],[/SPAR/,"SPAR"],[/PETROL/,"PETROL"]];
+ for(const [re,id] of brands)if(re.test(raw))return id;
+ // Za druge trgovce se uporabljata le enaka normalizirana imena
+ // (brez agresivnega krajšanja, ki bi lahko povezalo napačen nakup).
+ return merchantKey(r.description||"");
+}
+function paymentPhase(r){
+ if(r.status==="avtorizacija"||r.phase==="authorization")return "authorization";
+ if(r.phase==="card"||r.phase==="booked")return r.phase;
+ if(r.source==="intesa-txt"&&r.kind==="pos")
+   return r.dateEstimated?"booked":"card";
+ return null;
+}
+function relatedBookings(all){
+ const cards=all.filter(r=>paymentPhase(r)==="card"&&r.kind==="pos"&&!r.skipTotals);
+ const debits=all.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos"&&!r.skipTotals);
+ const candidates=new Map();
+ for(const booked of debits){
+   const bookedTime=new Date(booked.date).getTime(),bookedName=merchantIdentity(booked);
+   if(!bookedName||!Number.isFinite(bookedTime))continue;
+   const possible=cards.filter(card=>{
+     if(Math.round(Number(card.amount)*100)!==Math.round(Number(booked.amount)*100))return false;
+     if(merchantIdentity(card)!==bookedName)return false;
+     const cardTime=new Date(card.date).getTime();
+     if(!Number.isFinite(cardTime))return false;
+     const diff=(bookedTime-cardTime)/86400000;
+     // Datum nedatiranega odliva je dan uvoza, zato potrebujemo
+     // časovno okno in ne domnevamo dejanskega datuma knjiženja.
+     return diff>=-2&&diff<=30;
+   });
+   if(possible.length===1)candidates.set(booked.id,possible[0].id);
+ }
+ const usedByCard=new Map();
+ for(const cardId of candidates.values())usedByCard.set(cardId,(usedByCard.get(cardId)||0)+1);
+ // Če bi se dve knjižbi povezali z istim nakupom, nobene ne skrijemo.
+ const links=new Map();
+ for(const [bookingId,cardId] of candidates)
+   if(usedByCard.get(cardId)===1)links.set(bookingId,cardId);
+ return links;
+}
+
 function render(){
+ const linked=relatedBookings(rows),linkedCards=new Set(linked.values());
  const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
- const total=kinds=>month.filter(r=>!r.skipTotals&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
+ const total=kinds=>month.filter(r=>!r.skipTotals&&!linked.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
  $("spent").textContent=format(total(["pos","odliv"]));$("income").textContent=format(total(["priliv"]));$("atm").textContent=format(total(["atm"]));
- const f=$("filter").value,view=rows.filter(r=>f==="all"||r.kind===f);$("count").textContent="("+view.length+")";
+ const f=$("filter").value,showLinked=$("showlinked").checked;
+ const view=rows.filter(r=>(showLinked||!linked.has(r.id))&&(f==="all"||r.kind===f));
+ $("count").textContent="("+view.length+")";
+ $("linkedcount").textContent="("+linked.size+")";
  $("items").innerHTML=view.map(r=>{
   const label=labels[r.kind]||labels.kartica,d=new Date(r.date);
   const date=r.dateEstimated?"Datum ni v obvestilu · uvoženo "+(isNaN(d)?"":d.toLocaleDateString("sl-SI")):(isNaN(d)?"Datum ni znan":d.toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit"}));
   const dir=r.direction===1?1:r.direction===-1?-1:label[2];
   const value=(dir===1?"+":"−")+format(Math.abs(Number(r.amount)||0));
-  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+(r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>':r.review?'<span class="flag">Preveri dvojni zapis</span>':'')+'</div><div class="meta">'+label[0]+' · '+date+'</div><button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button></div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
- }).join("")||'<div class="empty">Ni transakcij. Ko Bližnjica odpre to stran z obvestilom, se nova transakcija zabeleži tukaj.</div>';
+  const matchedBooking=linked.has(r.id),matchedCard=linkedCards.has(r.id);
+  const flag=r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>'
+    :matchedBooking?'<span class="flag linked">Povezana knjižba · ni v porabi</span>'
+    :matchedCard?'<span class="flag linked">Povezana knjižba</span>'
+    :r.review?'<span class="flag">Preveri dvojni zapis</span>':"";
+  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div><button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button></div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
+ }).join("")||'<div class="empty">Ni transakcij v tem pogledu.</div>';
 }
 
 $("importlog").addEventListener("click",()=>$("importlogfile").click());
@@ -248,7 +312,7 @@ $("importlogfile").addEventListener("change",async e=>{
     // Pri ponovnem uvozu popravimo znake prilivov in odlivov tudi v
     // starejših lokalnih zapisih, ne da bi izbrisali popravljen naziv.
     let changed=false;
-    for(const field of ["direction","kind","status","skipTotals"]){
+    for(const field of ["direction","kind","status","skipTotals","phase"]){
       if(previous[field]!==record[field]){previous[field]=record[field];changed=true;}
     }
     if(previous.dateEstimated&&!record.dateEstimated){
@@ -271,6 +335,7 @@ $("importlogfile").addEventListener("change",async e=>{
 });
 
 $("filter").addEventListener("change",render);
+$("showlinked").addEventListener("change",render);
 $("items").addEventListener("click",e=>{
  const btn=e.target.closest("button[data-id]");if(!btn)return;
  const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;
@@ -306,7 +371,7 @@ $("restore").addEventListener("change",async e=>{
   const x=JSON.parse(await file.text());
   if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
   if(!confirm("Obnovim "+x.rows.length+" zapisov? Trenutna evidenca bo zamenjana."))return;
-  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,direction:r.direction===1?1:r.direction===-1?-1:null}));
   aliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
   persist();render();show("Varnostna kopija obnovljena.");
  }catch(err){show("Obnovitev ni uspela: "+err.message,true)}

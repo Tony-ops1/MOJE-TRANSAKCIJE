@@ -52,7 +52,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <div class="hero"><small>Poraba v tem mesecu</small><strong id="spent">0,00 €</strong><p>Informativna poraba iz prejetih obvestil · ni uradno bančno stanje</p></div>
 <div class="stats"><div class="stat"><small>Prilivi</small><strong id="income">0,00 €</strong></div><div class="stat"><small>Dvigi ATM</small><strong id="atm">0,00 €</strong></div></div>
 <div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
-<p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
+<p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
 <div class="panel" id="form" hidden>
 <h2 id="formtitle">Dodaj transakcijo</h2>
 <label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
@@ -79,7 +79,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <script>
 (function(){
 "use strict";
-const KEY="intesa-html-v3",ALIASES="intesa-merchant-aliases-v3";
+const KEY="intesa-html-v3",ALIASES="intesa-merchant-aliases-v3",LASTIMPORT="intesa-last-import-v1";
 const $=id=>document.getElementById(id);
 const format=x=>new Intl.NumberFormat("sl-SI",{style:"currency",currency:"EUR"}).format(x);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -269,6 +269,10 @@ function relatedBookings(all){
 }
 
 function render(){
+ const last=load(LASTIMPORT,null);
+ $("lastimport").textContent=last&&Number.isFinite(last.at)
+    ?"Zadnji uvoz datoteke: "+new Date(last.at).toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" · najdenih obvestil: "+Number(last.found||0)+" · novih: "+Number(last.added||0)
+    :"Zadnji uvoz te različice: še ni zabeležen. Novi podatki se pojavijo šele po uvozu datoteke.";
  const linked=relatedBookings(rows),linkedCards=new Set(linked.values());
  const bookings=rows.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos");
  const bookedIds=new Set(bookings.map(r=>r.id));
@@ -330,6 +334,7 @@ $("importlogfile").addEventListener("change",async e=>{
     rows=updatedRows;
     try{persist()}catch(err){rows=before;throw err;}
   }
+  try{localStorage.setItem(LASTIMPORT,JSON.stringify({at:Date.now(),found:imported.length,added}));}catch{}
   render();
   const auth=imported.filter(r=>r.status==="avtorizacija").length;
   show("Uvoz končan: "+added+" novih, "+corrected+" popravljenih, "+(imported.length-added)+" že znanih zapisov."+(auth?" Avtorizacije ("+auth+") niso prištete v porabo.":"")+(added===0?" Če novega plačila ni med zapisi, preveri, ali ga vsebuje izbrana datoteka transakcije.txt.":""));

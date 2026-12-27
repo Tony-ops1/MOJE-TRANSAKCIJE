@@ -141,14 +141,13 @@ function amountFromText(s){
  const v=Number(n.lastIndexOf(",")>n.lastIndexOf(".")?n.replace(/\./g,"").replace(",","."):n.replace(/,/g,""));
  return v>0&&v<1e8?Math.round(v*100)/100:null;
 }
-function dateFromText(s){
- const m=s.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*(?:ob\s*)?(\d{1,2}):(\d{2})/i);
- if(m){
-   const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);
-   if(d.getDate()===+m[1]&&d.getMonth()===+m[2]-1&&d.getFullYear()===+m[3]&&d.getHours()===+m[4]&&d.getMinutes()===+m[5])return d.toISOString();
- }
- return new Date().toISOString();
+function exactTimestamp(s){
+ const m=String(s).match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*(?:ob\s*)?(\d{1,2}):(\d{2})/i);
+ if(!m)return null;
+ const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);
+ return d.getDate()===+m[1]&&d.getMonth()===+m[2]-1&&d.getFullYear()===+m[3]&&d.getHours()===+m[4]&&d.getMinutes()===+m[5]?d.toISOString():null;
 }
+function dateFromText(s){return exactTimestamp(s)||new Date().toISOString();}
 
 /* Uvoz lokalnega dnevnika, ki ga Apple Bližnjice ustvarijo na iPhonu.
    Koda se izvaja samo v brskalniku. Besedilo se ne pošilja nikamor. */
@@ -218,7 +217,7 @@ function parseIntesaBlock(raw,ordinal){
  let date=new Date(),dateEstimated=true;
  if(m){
    const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]),Number(m[4]),Number(m[5]),Number(m[6]||0));
-   if(d.getFullYear()===Number(m[3])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1])){date=d;dateEstimated=false;}
+   if(d.getFullYear()===Number(m[3])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1])&&d.getHours()===Number(m[4])&&d.getMinutes()===Number(m[5])){date=d;dateEstimated=false;}
  }
  const normalized=norm(raw).toLocaleLowerCase("sl-SI");
  const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
@@ -267,7 +266,7 @@ function receive(text){
  if(rows.some(r=>r.fingerprint===fingerprint&&Math.abs(now-new Date(r.receivedAt).getTime())<10000)){show("To obvestilo je že zabeleženo.");return}
  const fallback={pos:"Plačilo s kartico",atm:"Dvig gotovine",priliv:"Priliv",odliv:"Bančni odliv",prenos:"Prenos sredstev",kartica:"Kartična transakcija"};
  const isCardBooking=kind==="pos"&&/^odliv\s+[\d\s.,]+\s*(EUR|€)/i.test(s)&&/\b(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s);
- const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,manualExcluded:false,dateEstimated:!(/\b\d{1,2}\.\d{1,2}\.20\d{2}\s*(?:ob\s*)?\d{1,2}:\d{2}/i.test(s)),userEditedDate:false,userEditedName:!!(merchant&&aliases[merchant.key])};
+ const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,manualExcluded:false,dateEstimated:!exactTimestamp(s),userEditedDate:false,userEditedName:!!(merchant&&aliases[merchant.key])};
  rows.unshift(row);
  try{persist();show("Zabeleženo: "+row.description+" · "+format(row.amount));render()}
  catch{rows.shift();show("Shranjevanje ni uspelo. Preveri nastavitve shrambe Safarija.",true)}
@@ -544,7 +543,13 @@ $("restore").addEventListener("change",async e=>{
   const ids=new Set(rows.map(r=>r.id)),keys=new Set(rows.filter(r=>r.sourceKey).map(r=>r.sourceKey));
   const merged=[...rows];let added=0;
   for(const record of restored){
-    if(ids.has(record.id)||(record.sourceKey&&keys.has(record.sourceKey)))continue;
+    const previous=merged.find(r=>r.id===record.id||(record.sourceKey&&r.sourceKey===record.sourceKey));
+    if(previous){
+      // Popravke v kopiji obnovi le, če trenutna vrstica nima svojega popravka.
+      if(record.userEditedName&&!previous.userEditedName){previous.description=record.description;previous.userEditedName=true;}
+      if(record.userEditedDate&&!previous.userEditedDate){previous.date=record.date;previous.dateEstimated=false;previous.userEditedDate=true;}
+      continue;
+    }
     merged.push(record);ids.add(record.id);if(record.sourceKey)keys.add(record.sourceKey);added++;
   }
   rows=merged.sort(sortRecords);

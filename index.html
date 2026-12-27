@@ -84,7 +84,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo. Obnovitev kopije doda manjkajoče zapise, obstoječih pa ne izbriše.</p>
 <label for="restore">Obnovi iz datoteke JSON</label><input id="restore" type="file" accept=".json,application/json">
 </details>
-<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Pri zapisih brez datuma datum uvoza prikažemo le kot informacijo, dokler ne nastaviš dejanskega datuma. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
+<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Pri zapisih brez datuma datum uvoza prikažemo le kot informacijo; taki zapisi so na koncu seznama in niso v mesečnih seštevkih. Možne enake ponovitve so označene, brez samodejnega brisanja. Z gumbom »Izloči iz seštevka« jih po preverjanju lahko ročno izključiš. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
 </main>
 <script>
 (function(){
@@ -95,9 +95,15 @@ const format=x=>new Intl.NumberFormat("sl-SI",{style:"currency",currency:"EUR"})
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labels={pos:["POS","🛒",-1],atm:["Dvig ATM","🏧",-1],priliv:["Priliv","↙",1],odliv:["Odliv","↗",-1],prenos:["Prenos","⇄",-1],kartica:["Kartica","💳",-1]};
 const allowed=new Set(Object.keys(labels));
+function sortRecords(a,b){
+ const aa=!!a.dateEstimated,bb=!!b.dateEstimated;
+ if(aa!==bb)return aa?1:-1; // Nepotrjeni datumi naj ne zasedejo vrha seznama.
+ const ta=new Date(a.date).getTime(),tb=new Date(b.date).getTime();
+ return (Number.isFinite(tb)?tb:0)-(Number.isFinite(ta)?ta:0);
+}
 const load=(key,fallback)=>{try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch{return fallback}};
 let rows=load(KEY,[]),aliases=load(ALIASES,{});
-if(!Array.isArray(rows))rows=[];
+if(!Array.isArray(rows))rows=[];else rows.sort(sortRecords);
 if(!aliases||typeof aliases!=="object"||Array.isArray(aliases))aliases={};
 function persist(){localStorage.setItem(KEY,JSON.stringify(rows));localStorage.setItem(ALIASES,JSON.stringify(aliases))}
 function show(msg,error=false){$("notice").hidden=false;$("notice").textContent=msg;$("notice").className=error?"banner error":"banner"}
@@ -328,10 +334,16 @@ function render(){
  const bookings=rows.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos");
  const bookedIds=new Set(bookings.map(r=>r.id));
  const missingDates=rows.filter(r=>r.dateEstimated&&!r.skipTotals).length;
- $("datestatus").textContent=missingDates?"Pozor: "+missingDates+" zapisov nima izvirnega datuma transakcije in zato niso v mesečnih seštevkih. Uredi datum iz bančnega izpiska.":"";
+ $("datestatus").textContent=missingDates?"Pozor: "+missingDates+" zapisov nima izvirnega datuma transakcije. V seznamu so na koncu, niso pa v mesečnih seštevkih. Za pravilen mesec izberi »Uredi datum«.":"";
  const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !r.dateEstimated&&!isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
  const total=kinds=>month.filter(r=>!r.skipTotals&&!r.manualExcluded&&!bookedIds.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
  $("spent").textContent=format(total(["pos","odliv"]));$("income").textContent=format(total(["priliv"]));$("atm").textContent=format(total(["atm"]));
+ const possiblyRepeated=new Map();
+ for(const r of rows){
+   if(!r.dateEstimated||r.kind==="pos"||r.status==="avtorizacija")continue;
+   const signature=[r.kind,r.direction,Math.round(Number(r.amount)*100),norm(r.description).toLocaleLowerCase("sl-SI"),norm(r.counterparty).toLocaleLowerCase("sl-SI")].join("|");
+   possiblyRepeated.set(signature,(possiblyRepeated.get(signature)||0)+1);
+ }
  const f=$("filter").value,showLinked=$("showlinked").checked;
  const query=norm($("searchtx").value).toLocaleLowerCase("sl-SI");
  const view=rows.filter(r=>(showLinked||!bookedIds.has(r.id))&&(f==="all"||r.kind===f)&&(!query||String(r.description||"").toLocaleLowerCase("sl-SI").includes(query)||format(Number(r.amount)||0).toLocaleLowerCase("sl-SI").includes(query)));
@@ -343,10 +355,13 @@ function render(){
   const dir=r.direction===1?1:r.direction===-1?-1:label[2];
   const value=(dir===1?"+":"−")+format(Math.abs(Number(r.amount)||0));
   const matchedBooking=linked.has(r.id),isBooking=bookedIds.has(r.id),matchedCard=linkedCards.has(r.id);
+  const signature=[r.kind,r.direction,Math.round(Number(r.amount)*100),norm(r.description).toLocaleLowerCase("sl-SI"),norm(r.counterparty).toLocaleLowerCase("sl-SI")].join("|");
+  const similar=r.dateEstimated&&r.kind!=="pos"&&(possiblyRepeated.get(signature)||0)>1;
   const flag=r.manualExcluded?'<span class="flag">Ročno izločeno iz seštevka</span>'
     :r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>'
     :isBooking?'<span class="flag linked">'+(matchedBooking?"Povezana knjižba":"Poznejša knjižba")+' · ni v porabi</span>'
     :matchedCard?'<span class="flag linked">Nakup · knjižba prejeta</span>'
+    :similar?'<span class="flag">Možna ponovitev · preveri</span>'
     :r.review?'<span class="flag">Preveri dvojni zapis</span>':"";
   const dateInput=r.dateEstimated||isNaN(d)?"":[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   const editor='<details class="date-editor"><summary>✎ Uredi datum</summary><div class="date-editor-row"><input type="date" aria-label="Datum transakcije" value="'+esc(dateInput)+'"><button type="button" data-save-date-id="'+esc(r.id)+'">Shrani datum</button></div></details>';
@@ -439,7 +454,7 @@ $("importlogfile").addEventListener("change",async e=>{
     if(changed||reusedLegacy.has(previous.id))corrected++;
   }
   if(added||corrected||reusedLegacy.size){
-    updatedRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    updatedRows.sort(sortRecords);
     rows=updatedRows;
     try{persist()}catch(err){rows=before;throw err;}
   }
@@ -478,7 +493,7 @@ $("items").addEventListener("click",e=>{
    if(y<2000||y>2100||actual.getFullYear()!==y||actual.getMonth()!==m-1||actual.getDate()!==d){show("Neveljaven datum.",true);return;}
    const prev=[record.date,record.dateEstimated,record.userEditedDate];
    record.date=actual.toISOString();record.dateEstimated=false;record.userEditedDate=true;
-   try{persist();rows.sort((a,b)=>new Date(b.date)-new Date(a.date));render();show("Pravi datum je shranjen in ostane tudi po ponovnem uvozu.");}
+   try{persist();rows.sort(sortRecords);render();show("Pravi datum je shranjen in ostane tudi po ponovnem uvozu.");}
    catch{[record.date,record.dateEstimated,record.userEditedDate]=prev;show("Datuma ni bilo mogoče shraniti.",true);}
    return;
  }
@@ -532,7 +547,7 @@ $("restore").addEventListener("change",async e=>{
     if(ids.has(record.id)||(record.sourceKey&&keys.has(record.sourceKey)))continue;
     merged.push(record);ids.add(record.id);if(record.sourceKey)keys.add(record.sourceKey);added++;
   }
-  rows=merged.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  rows=merged.sort(sortRecords);
   const sourceAliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
   aliases={...sourceAliases,...aliases};
   try{persist();render();show("Kopija združena: "+added+" dodatnih zapisov. Obstoječi popravki so ohranjeni.");}

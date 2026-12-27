@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a182a"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moje transakcije">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Moje transakcije – pregled popravljeno</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:dark;color:#f3f7fc;background:#091727}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;padding:calc(18px + env(safe-area-inset-top)) 16px calc(42px + env(safe-area-inset-bottom));background:linear-gradient(155deg,#0b223d,#091727 65%)}
+main{max-width:690px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 23px}
+.kicker{font-size:11px;letter-spacing:.13em;color:#9cbaca;font-weight:700}
+h1{margin:4px 0 0;font-size:27px;letter-spacing:-.05em}.status{font-size:12px;color:#acf0cc;background:#173e34;border:1px solid #376c55;border-radius:22px;padding:8px 10px;white-space:nowrap}
+.hero{padding:23px;border-radius:24px;background:linear-gradient(125deg,#1949a0,#157cad);border:1px solid #3576bc}
+.hero small{color:#d0eaff}.hero strong{display:block;margin:8px 0;font-size:38px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.hero p{font-size:12px;margin:0;color:#e1f0fe}.stats{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:12px 0 27px}
+.stat{background:#112b43;border:1px solid #264761;border-radius:19px;padding:17px}
+.stat small{color:#acc4da;font-size:12px}.stat strong{display:block;margin-top:6px;font-size:22px;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+button,a.action{border:1px solid #3d6684;border-radius:12px;background:#173b56;color:#e8f7ff;padding:11px 13px;font:600 13px -apple-system,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button.primary,a.primary{background:#308bdb;border-color:#308bdb;color:#06152b}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #95d9ff;outline-offset:3px}
+.banner{background:#113d32;color:#c8fae3;border:1px solid #267b59;padding:12px 14px;border-radius:14px;font-size:13px;margin:12px 0;line-height:1.55}
+.banner.error{background:#493023;border-color:#a1653f;color:#ffe8cf}
+section{margin-top:27px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+h2{margin:0;font-size:19px;letter-spacing:-.03em}select,input,textarea{background:#102d45;color:white;border:1px solid #3e627e;border-radius:11px;padding:11px;font-size:14px;width:100%;font-family:inherit}
+select{width:auto;max-width:50%}.list{border-radius:20px;overflow:hidden;border:1px solid #2e4a63;background:#10263b}
+.item{padding:16px 13px;display:flex;gap:11px;border-bottom:1px solid #244359;align-items:flex-start}
+.item:last-child{border-bottom:0}.symbol{width:41px;height:41px;display:grid;place-items:center;background:#1c435c;border-radius:13px;font-size:20px;flex-shrink:0}
+.details{flex:1;min-width:0}.name{font-weight:700;font-size:15px;overflow-wrap:anywhere}.meta{color:#a1b9ce;font-size:11px;margin-top:6px}.amount{font-weight:750;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:4px}.negative{color:#ffb9c1}.positive{color:#9befc6}
+.edit{font-size:12px;margin-top:9px;padding:0;background:transparent;border:0;color:#8cdaff;text-decoration:underline}
+details.date-editor{padding:0;margin:7px 0 0;border:0;background:none}
+details.date-editor summary{font-size:12px;color:#8cdaff;font-weight:600;text-decoration:underline}
+.date-editor-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.date-editor-row input{width:160px;max-width:100%;font-size:13px}
+.date-editor-row button{font-size:12px;padding:10px}
+#datestatus{color:#ebd39b;margin:9px 0}
+.flag{font-size:10px;border:1px solid #b79348;color:#ffe3a3;border-radius:20px;padding:2px 5px;margin-left:4px}
+.flag.linked{color:#b4edcf;border-color:#437c6a}
+.linked-options{font-size:12px;color:#b8d5e7;padding:9px 5px 13px}
+.search-row{margin:0 0 12px}
+.search-row input{min-height:44px}
+.last-import-preview{font-size:12px;color:#c3e3f7;background:#132f43;border:1px solid #335875;padding:10px 12px;border-radius:12px;margin:9px 0 14px;line-height:1.55}
+.linked-options label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.linked-options input{width:auto;accent-color:#58b7e5}
+.linked-options small{color:#9db7c7}
+.empty{color:#b0c9d9;padding:34px 20px;text-align:center;line-height:1.6;font-size:14px}
+.panel{background:#11263a;border:1px solid #33506a;border-radius:19px;padding:17px;margin-top:17px}
+.panel p,details p,li{color:#bdd1e2;font-size:13px;line-height:1.55}
+.panel label{display:block;margin:12px 0 6px;font-size:13px;color:#cbe5f2}
+.panel .actions{margin-bottom:0}
+details{margin-top:25px;padding:16px;border:1px solid #345167;border-radius:17px;background:#0c2438}
+summary{font-size:15px;font-weight:750;cursor:pointer}code{word-break:break-all;color:#acdcff}
+ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-height:1.6;margin-top:22px}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header><div><div class="kicker">INTESA · LOKALNA EVIDENCA</div><h1>Moje transakcije</h1></div><span class="status" id="status">● Na telefonu</span></header>
+<div id="notice" class="banner" hidden role="status"></div>
+<div class="hero"><small>Poraba v tem mesecu</small><strong id="spent">0,00 €</strong><p>Informativna poraba iz prejetih obvestil · ni uradno bančno stanje</p></div>
+<div class="stats"><div class="stat"><small>Prilivi</small><strong id="income">0,00 €</strong></div><div class="stat"><small>Dvigi ATM</small><strong id="atm">0,00 €</strong></div></div>
+<p style="font-size:12px;color:#b4edcf">✓ PREVERJENO 27. 12. 2026 · popravljeni uvoz, datumi, nameni in dvojniki.</p><p id="datestatus" class="hint" role="status"></p><div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
+<p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><div id="importpreview" class="last-import-preview" hidden></div><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov in ne izbriše ročno popravljenih nazivov ali datumov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="search-row"><input id="searchtx" type="search" placeholder="🔎 Išči trgovca ali znesek, npr. 2,60" aria-label="Iskanje po transakcijah"></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
+<div class="panel" id="form" hidden>
+<h2 id="formtitle">Dodaj transakcijo</h2>
+<label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
+<label for="amount">Znesek (€)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal">
+<label for="entrydate">Datum transakcije</label><input id="entrydate" type="date">
+<label for="kind">Vrsta transakcije</label><select id="kind"><option value="pos">POS plačilo</option><option value="atm">Dvig ATM</option><option value="priliv">Priliv</option><option value="odliv">Odliv</option><option value="prenos">Prenos med računi</option><option value="kartica">Neznana kartična</option></select>
+<div class="actions"><button class="primary" id="save">Shrani</button><button id="cancel">Prekliči</button></div>
+</div>
+<div class="panel" id="pasteform" hidden>
+<h2>Vnos iz obvestila</h2><p>Prilepi besedilo Intesinega obvestila. Prepoznava poteka samo v Safariju.</p>
+<textarea id="raw" rows="4" placeholder="Na primer: Kartična transakcija 12,50 EUR ..."></textarea>
+<div class="actions"><button class="primary" id="parse">Prepoznaj in shrani</button><button id="pastecancel">Prekliči</button></div>
+</div>
+<details id="setup"><summary>⚙️ Kako se podatki zbirajo</summary>
+<p>Bližnjica INTESA TRANSAKCIJE že prejema obvestila ISPS. V Bližnjicah naj ostaneta: <b>Obvestilo ISPS → Besedilo (naslov + vsebina) → Dodaj na konec datoteke</b>.</p>
+<p>Datoteka: <b>Na mojem iPhonu → INTESA → transakcije.txt</b>. Ob odprtju te aplikacije pritisni <b>Uvozi transakcije.txt</b> in izberi datoteko. Novi zapisi se dodajo, stari ostanejo.</p>
+<p>GitHub Pages nima pravice brati te datoteke brez tvoje izbire. Zato za zdaj uvoz opraviš z enim pritiskom; zajem obvestil v datoteko lahko poteka brez odpiranja brskalnika, če ga iOS dovoli.</p>
+<p>Če se v Bližnjicah ponovi napaka »datoteka že obstaja«, preveri dejanje »Dodaj na konec« in pravice shranjevanja. Ne izbriši obstoječe datoteke, dokler nimaš varnostne kopije.</p></details>
+<details><summary>💾 Varnostna kopija in obnovitev</summary>
+<p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo. Obnovitev kopije doda manjkajoče zapise, obstoječih pa ne izbriše.</p>
+<label for="restore">Obnovi iz datoteke JSON</label><input id="restore" type="file" accept=".json,application/json">
+</details>
+<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Pri zapisih brez datuma datum uvoza prikažemo le kot informacijo; taki zapisi so na koncu seznama in niso v mesečnih seštevkih. Možne enake ponovitve so označene, brez samodejnega brisanja. Z gumbom »Izloči iz seštevka« jih po preverjanju lahko ročno izključiš. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const KEY="intesa-html-v3",ALIASES="intesa-merchant-aliases-v3",LASTIMPORT="intesa-last-import-v1";
+const $=id=>document.getElementById(id);
+const format=x=>new Intl.NumberFormat("sl-SI",{style:"currency",currency:"EUR"}).format(x);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const labels={pos:["POS","🛒",-1],atm:["Dvig ATM","🏧",-1],priliv:["Priliv","↙",1],odliv:["Odliv","↗",-1],prenos:["Prenos","⇄",-1],kartica:["Kartica","💳",-1]};
+const allowed=new Set(Object.keys(labels));
+function sortRecords(a,b){
+ const aa=!!a.dateEstimated,bb=!!b.dateEstimated;
+ if(aa!==bb)return aa?1:-1; // Nepotrjeni datumi naj ne zasedejo vrha seznama.
+ const ta=new Date(a.date).getTime(),tb=new Date(b.date).getTime();
+ return (Number.isFinite(tb)?tb:0)-(Number.isFinite(ta)?ta:0);
+}
+const load=(key,fallback)=>{try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch{return fallback}};
+let rows=load(KEY,[]),aliases=load(ALIASES,{});
+if(!Array.isArray(rows))rows=[];else rows.sort(sortRecords);
+if(!aliases||typeof aliases!=="object"||Array.isArray(aliases))aliases={};
+function persist(){localStorage.setItem(KEY,JSON.stringify(rows));localStorage.setItem(ALIASES,JSON.stringify(aliases))}
+function show(msg,error=false){$("notice").hidden=false;$("notice").textContent=msg;$("notice").className=error?"banner error":"banner"}
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return String(h>>>0)}
+function norm(s){return String(s||"").replace(/\s+/g," ").trim()}
+function merchantKey(s){return norm(s).toLocaleUpperCase("sl-SI").replace(/[^A-Z0-9ČŠŽ]/g,"")}
+function merchantFromText(s){
+ let m=s.match(/(?:\bVI|\bMC|\bMA|\bVISA|\bMASTERCARD)\s*[-:]\s*([^\n,;]+)/i);
+ if(!m)m=s.match(/(?:prejemnik|trgovec|prodajno mesto)\s*[:\- ]+\s*([^\n,;]+)/i);
+ if(!m)return null;
+ let raw=norm(m[1]).replace(/\b(?:D\s*\.?\s*O\s*\.?\s*O\s*\.?|D\s+O\s+O)\s*K?\s*$/i,"").replace(/\s+(?:SLOVENIJA)\s*$/i,"").trim().slice(0,100);
+ if(!raw)return null;
+ const upper=raw.toLocaleUpperCase("sl-SI");
+ const known=[[/\bLIDL\b/,"Lidl"],[/\bHOFER\b/,"Hofer"],[/\bMERCATOR\b/,"Mercator"],[/\bSPAR\b/,"Spar"],[/\bPETROL\b/,"Petrol"]];
+ let nice=raw.toLocaleLowerCase("sl-SI").replace(/(^|[\s-])([a-zčšžćđ])/g,(_,p,c)=>p+c.toLocaleUpperCase("sl-SI"));
+ for(const [test,name] of known)if(test.test(upper)){nice=name;break}
+ return {key:merchantKey(raw),name:nice};
+}
+function classify(s,merchant){
+ const t=s.toLocaleLowerCase("sl-SI");
+ if(/nov dokument|v arhivu|prijav|gesl|potrditven|avtentikac|enkratn|koda za|\bpin\b|verifikacij/.test(t))return null;
+ if(/bankomat|\batm\b|dvig.{0,30}gotovin/.test(t))return "atm";
+ if(/prenos sredstev|med lastnimi|med račun/.test(t))return "prenos";
+ if(/priliv|dobropis|prejet.{0,30}(nakazil|plačil)/.test(t))return "priliv";
+ if(/pos\b|nakup|plačilo s kartico|placilo s kartico/.test(t))return "pos";
+ if(merchant&&(/kartic|transakcij/.test(t)||/(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s)))return "pos";
+ if(/odliv|nakazil|plačilo računa|plačilo predračuna/.test(t))return "odliv";
+ if(/kartic|transakcij/.test(t))return "kartica";
+ return null;
+}
+function amountFromText(s){
+ const m=s.match(/(?:^|[^\w\d])((?:\d{1,3}(?:[\s.]\d{3})+|\d+)(?:[,.]\d{2}))\s*(?:EUR\b|€)/i);
+ if(!m)return null;
+ const n=m[1].replace(/\s/g,"");
+ const v=Number(n.lastIndexOf(",")>n.lastIndexOf(".")?n.replace(/\./g,"").replace(",","."):n.replace(/,/g,""));
+ return v>0&&v<1e8?Math.round(v*100)/100:null;
+}
+function exactTimestamp(s){
+ const m=String(s).match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*(?:ob\s*)?(\d{1,2}):(\d{2})/i);
+ if(!m)return null;
+ const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);
+ return d.getDate()===+m[1]&&d.getMonth()===+m[2]-1&&d.getFullYear()===+m[3]&&d.getHours()===+m[4]&&d.getMinutes()===+m[5]?d.toISOString():null;
+}
+function dateFromText(s){return exactTimestamp(s)||new Date().toISOString();}
+
+/* Uvoz lokalnega dnevnika, ki ga Apple Bližnjice ustvarijo na iPhonu.
+   Koda se izvaja samo v brskalniku. Besedilo se ne pošilja nikamor. */
+function splitIntesaLog(input){
+ // Vsak finančni dogodek je glava + ena vrstica podrobnosti. Ne pripenjaj
+ // nepovezanih push-obvestil prejšnjemu plačilu: to je prej spreminjalo ID.
+ const lines=String(input||"").replace(/\uFEFF/g,"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean);
+ const start=/^(?:priliv|odliv)\s+\d[\d\s.,]*\s*(?:EUR|€)\s*$|^avtorizacija\s+plačila\b|^z vašo kartico je bila izvršena\b/i;
+ const otherNotice=/^(?:obvestilo o\b|moji dokumenti\b|nov dokument\b|transakcijski račun$|plačila$|plačilo withpay\/flik\b|plačano z #withpay$|hrana$)/i;
+ const groups=[];
+ for(let i=0;i<lines.length;i++){
+  const header=lines[i];
+  if(!start.test(header))continue;
+  const next=lines[i+1]||"";
+  const card=/^z vašo kartico je bila izvršena/i.test(header);
+  const auth=/^avtorizacija plačila/i.test(header);
+  const validDetail=!start.test(next)&&!otherNotice.test(next)&&(
+    card?/^\d{1,2}\.\d{1,2}\.20\d{2}\s+\d{1,2}:\d{2}/.test(next):
+    auth?/^znesek\s+\d/i.test(next):
+    !!next
+  );
+  if(validDetail){groups.push(header+"\n"+next);i++;}
+  else groups.push(header);
+ }
+ return groups;
+}
+function merchantInLog(raw){
+ let m=raw.match(/\b(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]\s*([^\n,;]+)/i);
+ if(!m)m=raw.match(/\bprejemnik\s*[: ]+\s*([^\n,;]+)/i);
+ if(!m)m=raw.match(/\bpri\s+(.+?)\s+s\s+kartico\b/i);
+ if(!m)return null;
+ let name=norm(m[1]).replace(/\bD\s*\.?\s*O\s*\.?\s*O\s*\.?\s*K?\s*\.?\s*$/i,"").replace(/[.\s,;]+$/,"").trim();
+ if(!name)return null;
+ const upper=name.toLocaleUpperCase("sl-SI");
+ let display=name.toLocaleLowerCase("sl-SI").replace(/(^|[\s.-])([a-zčšžćđ])/g,(_,p,c)=>p+c.toLocaleUpperCase("sl-SI"));
+ const known=[[/\bMCDONALD'?S\b/,"McDonald's"],[/\bLIDL\b/,"Lidl"],[/\bHOFER\b/,"Hofer"],[/\bMERCATOR\b/,"Mercator"],[/\bSPAR\b/,"Spar"],[/\bPETROL\b/,"Petrol"],[/\bAIRCASH\b/,"Aircash"],[/\bSUMUP\b.*\bMIXY\b/,"Mixy (SumUp)"]];
+ for(const [re,text] of known)if(re.test(upper)){display=text;break;}
+ return {key:merchantKey(name),name:display.slice(0,90)};
+}
+function parseIntesaBlock(raw,ordinal){
+ const first=raw.split("\n")[0].trim();
+ const head=first.match(/^(priliv|odliv)\s+([\d\s.,]+)\s*(?:EUR|€)\s*$/i);
+ const auth=/^avtorizacija\s+plačila/i.test(first);
+ const card=/^z vašo kartico je bila izvršena/i.test(first);
+ if(!head&&!auth&&!card)return null;
+ const amount=amountFromText(raw);
+ if(amount===null)return null;
+ const merchant=merchantInLog(raw);
+ const isTransfer=/\bprenos sredstev\b|med lastnimi računi/i.test(raw);
+ const details=raw.split("\n").slice(1).join(" ");
+ const direction=head?(head[1].toLocaleLowerCase("sl-SI")==="priliv"?1:-1):-1;
+ let kind=card||auth?"pos":direction===1?"priliv":"odliv";
+ if(isTransfer)kind="prenos";
+ if(/bankomat|\bATM\b|dvig gotovine/i.test(raw))kind="atm";
+ else if(head&&merchant&&kind==="odliv")kind="pos";
+ const fallback=kind==="prenos"?"Prenos sredstev":kind==="priliv"?"Priliv":kind==="odliv"?"Odliv":kind==="atm"?"Bankomat":"Kartično plačilo";
+ let description=merchant?(aliases[merchant.key]||merchant.name):fallback;
+ const partyMatch=head&&!merchant?raw.split("\n")[1]?.match(/^([^:]{1,140}):\s*(.{1,180})$/):null;
+ const counterparty=partyMatch?norm(partyMatch[1]):null;
+ const purpose=partyMatch?norm(partyMatch[2]):null;
+ if(head&&!merchant&&purpose&&!isTransfer)description=purpose.slice(0,90);
+ if(isTransfer){
+   const counterparty=details.replace(/:\s*prenos sredstev.*$/i,"").trim();
+   if(counterparty&&!/^(prenos|odliv|priliv)/i.test(counterparty))description="Prenos sredstev – "+counterparty.slice(0,50);
+ }
+ const m=raw.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+ let date=new Date(),dateEstimated=true;
+ if(m){
+   const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]),Number(m[4]),Number(m[5]),Number(m[6]||0));
+   if(d.getFullYear()===Number(m[3])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1])&&d.getHours()===Number(m[4])&&d.getMinutes()===Number(m[5])){date=d;dateEstimated=false;}
+ }
+ const normalized=norm(raw).toLocaleLowerCase("sl-SI");
+ const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
+ return {id:"i-"+sourceKey,date:date.toISOString(),receivedAt:new Date().toISOString(),description,amount,kind,
+   direction,merchantKey:merchant?merchant.key:null,counterparty,purpose,source:"intesa-txt",sourceKey,review:false,
+   dateEstimated,userEditedDate:false,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,manualExcluded:false,fingerprint:null,userEditedName:false};
+}
+function previousSourceKeys(input){
+ // Prepoznaj stare ID-je iz aplikacije pred čiščenjem nepovezanih push-obvestil.
+ // Enak originalni dnevnik je treba po nadgradnji povezati z istimi vrsticami.
+ const lines=String(input||"").replace(/\uFEFF/g,"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean);
+ const start=/^(?:priliv|odliv)\s+\d[\d\s.,]*\s*(?:EUR|€)\s*$|^avtorizacija\s+plačila\b|^z vašo kartico je bila izvršena\b/i;
+ const groups=[];let part=[];
+ for(const line of lines){
+   if(start.test(line)&&part.length){groups.push(part.join("\n"));part=[];}
+   part.push(line);
+ }
+ if(part.length)groups.push(part.join("\n"));
+ const seen=new Map(),keys=[];
+ for(const raw of groups){
+   const key=norm(raw).toLocaleLowerCase("sl-SI");
+   const count=(seen.get(key)||0)+1;seen.set(key,count);
+   if(!start.test(raw.split("\n")[0]))continue;
+   keys.push("txt-"+hash(key)+"-"+hash([...key].reverse().join(""))+"-"+count);
+ }
+ return keys;
+}
+function parseIntesaFile(input){
+ const parts=splitIntesaLog(input),legacyKeys=previousSourceKeys(input),seen=new Map(),result=[];
+ for(let i=0;i<parts.length;i++){
+  const part=parts[i],key=norm(part).toLocaleLowerCase("sl-SI");
+  const count=(seen.get(key)||0)+1;seen.set(key,count);
+  const entry=parseIntesaBlock(part,count);
+  if(entry){entry.oldSourceKey=legacyKeys[i]||null;result.push(entry);}
+ }
+ // Različna dejanska plačila enake vrednosti ostanejo ločena.
+ return result;
+}
+
+function receive(text){
+ const s=norm(text);
+ if(!s||s.length>8000){show("Manjka besedilo obvestila ali je predolgo.",true);return}
+ const merchant=merchantFromText(s),kind=classify(s,merchant),amount=amountFromText(s);
+ if(!kind||amount===null){show("Obvestila ni bilo mogoče prepoznati. Lahko dodaš transakcijo ročno.",true);return}
+ const fingerprint=hash(s.toLocaleLowerCase("sl-SI")),now=Date.now();
+ if(rows.some(r=>r.fingerprint===fingerprint&&Math.abs(now-new Date(r.receivedAt).getTime())<10000)){show("To obvestilo je že zabeleženo.");return}
+ const fallback={pos:"Plačilo s kartico",atm:"Dvig gotovine",priliv:"Priliv",odliv:"Bančni odliv",prenos:"Prenos sredstev",kartica:"Kartična transakcija"};
+ const isCardBooking=kind==="pos"&&/^odliv\s+[\d\s.,]+\s*(EUR|€)/i.test(s)&&/\b(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s);
+ const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,manualExcluded:false,dateEstimated:!exactTimestamp(s),userEditedDate:false,userEditedName:!!(merchant&&aliases[merchant.key])};
+ rows.unshift(row);
+ try{persist();show("Zabeleženo: "+row.description+" · "+format(row.amount));render()}
+ catch{rows.shift();show("Shranjevanje ni uspelo. Preveri nastavitve shrambe Safarija.",true)}
+}
+
+/* Povezovanje obvestila o kartičnem nakupu in poznejše bančne knjižbe.
+   Zapisi se ne brišejo. Povežemo samo zneskovno in časovno smiselne,
+   nedvoumne pare istega trgovca. Enaki nakupi se ne združujejo. */
+function merchantIdentity(r){
+ const raw=norm(String(r.merchantKey||"")+" "+String(r.description||""))
+   .toLocaleUpperCase("sl-SI").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ const brands=[[/LIDL/,"LIDL"],[/BIG\s*BANG|BIGBANG/,"BIGBANG"],[/MCDONALD/,"MCDONALDS"],
+   [/AIRCASH/,"AIRCASH"],[/MAMBINO/,"MAMBINO"],[/MERCATOR/,"MERCATOR"],
+   [/HOFER/,"HOFER"],[/SPAR/,"SPAR"],[/PETROL/,"PETROL"]];
+ for(const [re,id] of brands)if(re.test(raw))return id;
+ // Za druge trgovce se uporabljata le enaka normalizirana imena
+ // (brez agresivnega krajšanja, ki bi lahko povezalo napačen nakup).
+ return merchantKey(r.description||"");
+}
+function paymentPhase(r){
+ if(r.status==="avtorizacija"||r.phase==="authorization")return "authorization";
+ if(r.phase==="card"||r.phase==="booked")return r.phase;
+ if(r.source==="intesa-txt"&&r.kind==="pos")
+   return r.dateEstimated?"booked":"card";
+ return null;
+}
+function relatedBookings(all){
+ const cards=all.filter(r=>paymentPhase(r)==="card"&&r.kind==="pos"&&!r.skipTotals);
+ const debits=all.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos"&&!r.skipTotals);
+ const candidates=new Map();
+ for(const booked of debits){
+   const bookedTime=new Date(booked.date).getTime(),bookedName=merchantIdentity(booked);
+   if(!bookedName||!Number.isFinite(bookedTime))continue;
+   const possible=cards.filter(card=>{
+     if(Math.round(Number(card.amount)*100)!==Math.round(Number(booked.amount)*100))return false;
+     if(merchantIdentity(card)!==bookedName)return false;
+     const cardTime=new Date(card.date).getTime();
+     if(!Number.isFinite(cardTime))return false;
+     const diff=(bookedTime-cardTime)/86400000;
+     // Datum nedatiranega odliva je dan uvoza, zato potrebujemo
+     // časovno okno in ne domnevamo dejanskega datuma knjiženja.
+     return diff>=-2&&diff<=30;
+   });
+   if(possible.length===1)candidates.set(booked.id,possible[0].id);
+ }
+ const usedByCard=new Map();
+ for(const cardId of candidates.values())usedByCard.set(cardId,(usedByCard.get(cardId)||0)+1);
+ // Če bi se dve knjižbi povezali z istim nakupom, nobene ne skrijemo.
+ const links=new Map();
+ for(const [bookingId,cardId] of candidates)
+   if(usedByCard.get(cardId)===1)links.set(bookingId,cardId);
+ return links;
+}
+
+function render(){
+ const last=load(LASTIMPORT,null);
+ $("lastimport").textContent=last&&Number.isFinite(last.at)
+    ?"Zadnji uvoz datoteke: "+new Date(last.at).toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" · najdenih obvestil: "+Number(last.found||0)+" · novih: "+Number(last.added||0)
+    :"Zadnji uvoz te različice: še ni zabeležen. Novi podatki se pojavijo šele po uvozu datoteke.";
+ const preview=$("importpreview");
+ preview.hidden=!last||!last.latestCard;
+ preview.textContent=last&&last.latestCard?"Najpoznejše kartično plačilo v izbrani datoteki: "+last.latestCard+" · če ga ni na seznamu, preveri filter in iskanje.":"";
+ const linked=relatedBookings(rows),linkedCards=new Set(linked.values());
+ const bookings=rows.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos");
+ const bookedIds=new Set(bookings.map(r=>r.id));
+ const missingDates=rows.filter(r=>r.dateEstimated&&!r.skipTotals).length;
+ $("datestatus").textContent=missingDates?"Pozor: "+missingDates+" zapisov nima izvirnega datuma transakcije. V seznamu so na koncu, niso pa v mesečnih seštevkih. Za pravilen mesec izberi »Uredi datum«.":"";
+ const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !r.dateEstimated&&!isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
+ const total=kinds=>month.filter(r=>!r.skipTotals&&!r.manualExcluded&&!bookedIds.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
+ $("spent").textContent=format(total(["pos","odliv"]));$("income").textContent=format(total(["priliv"]));$("atm").textContent=format(total(["atm"]));
+ const possiblyRepeated=new Map();
+ for(const r of rows){
+   if(!r.dateEstimated||r.kind==="pos"||r.status==="avtorizacija")continue;
+   const signature=[r.kind,r.direction,Math.round(Number(r.amount)*100),norm(r.description).toLocaleLowerCase("sl-SI"),norm(r.counterparty).toLocaleLowerCase("sl-SI")].join("|");
+   possiblyRepeated.set(signature,(possiblyRepeated.get(signature)||0)+1);
+ }
+ const f=$("filter").value,showLinked=$("showlinked").checked;
+ const query=norm($("searchtx").value).toLocaleLowerCase("sl-SI");
+ const view=rows.filter(r=>(showLinked||!bookedIds.has(r.id))&&(f==="all"||r.kind===f)&&(!query||String(r.description||"").toLocaleLowerCase("sl-SI").includes(query)||format(Number(r.amount)||0).toLocaleLowerCase("sl-SI").includes(query)));
+ $("count").textContent="("+view.length+")";
+ $("linkedcount").textContent="("+bookings.length+")";
+ $("items").innerHTML=view.map(r=>{
+  const label=labels[r.kind]||labels.kartica,d=new Date(r.date);
+  const date=r.dateEstimated?"Datum transakcije ni znan · uvoženo "+(isNaN(d)?"":d.toLocaleDateString("sl-SI")):(isNaN(d)?"Datum ni znan":d.toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit"}));
+  const dir=r.direction===1?1:r.direction===-1?-1:label[2];
+  const value=(dir===1?"+":"−")+format(Math.abs(Number(r.amount)||0));
+  const matchedBooking=linked.has(r.id),isBooking=bookedIds.has(r.id),matchedCard=linkedCards.has(r.id);
+  const signature=[r.kind,r.direction,Math.round(Number(r.amount)*100),norm(r.description).toLocaleLowerCase("sl-SI"),norm(r.counterparty).toLocaleLowerCase("sl-SI")].join("|");
+  const similar=r.dateEstimated&&r.kind!=="pos"&&(possiblyRepeated.get(signature)||0)>1;
+  const flag=r.manualExcluded?'<span class="flag">Ročno izločeno iz seštevka</span>'
+    :r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>'
+    :isBooking?'<span class="flag linked">'+(matchedBooking?"Povezana knjižba":"Poznejša knjižba")+' · ni v porabi</span>'
+    :matchedCard?'<span class="flag linked">Nakup · knjižba prejeta</span>'
+    :similar?'<span class="flag">Možna ponovitev · preveri</span>'
+    :r.review?'<span class="flag">Preveri dvojni zapis</span>':"";
+  const dateInput=r.dateEstimated||isNaN(d)?"":[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  const editor='<details class="date-editor"><summary>✎ Uredi datum</summary><div class="date-editor-row"><input type="date" aria-label="Datum transakcije" value="'+esc(dateInput)+'"><button type="button" data-save-date-id="'+esc(r.id)+'">Shrani datum</button></div></details>';
+  const extra=r.counterparty?'<div class="meta">'+(dir===1?"Od":"Za")+': '+esc(r.counterparty)+'</div>':"";
+  const exclude='<button type="button" class="edit" data-exclude-id="'+esc(r.id)+'">'+(r.manualExcluded?"↩ Vključi v seštevek":"⊖ Izloči iz seštevka")+'</button>';
+  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div>'+extra+'<button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button>'+editor+exclude+'</div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
+ }).join("")||'<div class="empty">Ni transakcij v tem pogledu.</div>';
+}
+
+$("importlog").addEventListener("click",()=>$("importlogfile").click());
+$("importlogfile").addEventListener("change",async e=>{
+ const files=[...(e.target.files||[])];if(!files.length)return;
+ try{
+  if(files.some(f=>f.size>5*1024*1024)||files.length>100)throw Error("Datoteka je prevelika.");
+  const imported=[];
+  for(const file of files)imported.push(...parseIntesaFile(await file.text()));
+  const before=rows;
+  const updatedRows=rows.map(r=>({...r}));
+  const known=new Map(updatedRows.filter(r=>r.sourceKey).map(r=>[r.sourceKey,r]));
+  const reusedLegacy=new Set();
+  let added=0,corrected=0;
+  for(const record of imported){
+    const previousKey=record.oldSourceKey;
+    delete record.oldSourceKey;
+    let previous=known.get(record.sourceKey);
+    if(!previous&&previousKey&&known.has(previousKey)){
+      previous=known.get(previousKey);
+      if(previous.sourceKey!==record.sourceKey){
+        previous.sourceKey=record.sourceKey;
+        known.set(record.sourceKey,previous);
+        reusedLegacy.add(previous.id);
+      }
+    }
+    // Stare različice so k hashu pripenjale še nepovezana obvestila.
+    // Pri kartičnih plačilih z natančnim časom lahko tak star zapis
+    // varno povežemo z očiščenim zapisom, ne da ga ustvarimo drugič.
+    if(!previous&&!record.dateEstimated){
+      const candidates=updatedRows.filter(r=>!r.dateEstimated&&r.date===record.date&&
+        (r.kind===record.kind||(r.kind==="kartica"&&record.kind==="pos"))&&
+        (r.direction==null||r.direction===record.direction)&&
+        Math.round(Number(r.amount)*100)===Math.round(record.amount*100)&&
+        !reusedLegacy.has(r.id)&&
+        (merchantIdentity(r)===merchantIdentity(record)||(r.source!=="intesa-txt"&&!r.merchantKey&&r.kind==="kartica")));
+      if(candidates.length===1){previous=candidates[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;previous.source="intesa-txt";}
+    }
+    // Pri starih nedatiranih zapisih popravi hash le ob nedvoumnem ujemanju.
+    // Dveh resničnih nakazil z enakim zneskom NE združuj!
+    if(!previous&&record.dateEstimated){
+      const similar=other=>other.kind===record.kind&&other.direction===record.direction&&
+        Math.round(Number(other.amount)*100)===Math.round(record.amount*100)&&
+        ((record.merchantKey&&other.merchantKey===record.merchantKey)||
+         (!record.merchantKey&&!other.merchantKey&&
+          (other.description===record.description||/^(Priliv|Odliv|Bančni odliv)$/i.test(other.description))));
+      const importedMatches=imported.filter(similar);
+      const oldMatches=updatedRows.filter(r=>r.source==="intesa-txt"&&r.dateEstimated&&!reusedLegacy.has(r.id)&&similar(r));
+      if(importedMatches.length===1&&oldMatches.length===1){
+        previous=oldMatches[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;
+      }
+    }
+    if(!previous){
+      // Ročno poimenovanje trgovca ima prednost tudi pri novih uvoženih obvestilih.
+      const key=merchantIdentity(record),savedName=(record.merchantKey&&aliases[record.merchantKey])||(record.merchantKey&&aliases["trgovec:"+key]);
+      if(typeof savedName==="string"&&norm(savedName)){
+        record.description=norm(savedName).slice(0,90);
+        record.userEditedName=true;
+      }
+      updatedRows.push(record);
+      known.set(record.sourceKey,record);
+      added++;
+      continue;
+    }
+    // Obstoječe description in userEditedName pustimo nedotaknjeno!
+    // Ponovni uvoz lahko osveži le tehnične podatke, nikoli ročno popravljenega naziva.
+    // Pri ponovnem uvozu popravimo znake prilivov in odlivov tudi v
+    // starejših lokalnih zapisih, ne da bi izbrisali popravljen naziv.
+    let changed=false;
+    for(const field of ["direction","kind","status","skipTotals","phase"]){
+      if(previous[field]!==record[field]){previous[field]=record[field];changed=true;}
+    }
+    if(record.counterparty&&!previous.counterparty){previous.counterparty=record.counterparty;changed=true;}
+    if(record.purpose&&!previous.purpose){previous.purpose=record.purpose;changed=true;}
+    if(!previous.userEditedName&&/^(Priliv|Odliv|Bančni odliv)$/i.test(norm(previous.description))&&record.description!==previous.description){
+      previous.description=record.description;changed=true;
+    }
+    if(previous.dateEstimated&&!record.dateEstimated&&!previous.userEditedDate){
+      previous.date=record.date;
+      previous.dateEstimated=false;
+      changed=true;
+    }
+    if(changed||reusedLegacy.has(previous.id))corrected++;
+  }
+  if(added||corrected||reusedLegacy.size){
+    updatedRows.sort(sortRecords);
+    rows=updatedRows;
+    try{persist()}catch(err){rows=before;throw err;}
+  }
+  const latestCard=imported.filter(r=>paymentPhase(r)==="card"&&r.kind==="pos"&&Number.isFinite(new Date(r.date).getTime()))
+    .sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+  const latestCardLabel=latestCard?latestCard.description+" · "+format(latestCard.amount)+" · "+new Date(latestCard.date).toLocaleDateString("sl-SI"):null;
+  try{localStorage.setItem(LASTIMPORT,JSON.stringify({at:Date.now(),found:imported.length,added,latestCard:latestCardLabel}));}catch{}
+  // Po uvozu mora biti novo kartično plačilo vidno ne glede na prejšnji filter.
+  $("filter").value="all";$("searchtx").value="";$("showlinked").checked=false;
+  render();
+  const auth=imported.filter(r=>r.status==="avtorizacija").length;
+  show("Uvoz končan: "+added+" novih, "+corrected+" popravljenih, "+(imported.length-added)+" že znanih zapisov."+(auth?" Avtorizacije ("+auth+") niso prištete v porabo.":"")+(added===0?" Če novega plačila ni med zapisi, preveri, ali ga vsebuje izbrana datoteka transakcije.txt.":""));
+ }catch(err){show("Uvoz ni uspel: "+String(err.message||err),true);}
+ e.target.value="";
+});
+
+$("filter").addEventListener("change",render);
+$("searchtx").addEventListener("input",render);
+$("showlinked").addEventListener("change",render);
+$("items").addEventListener("click",e=>{
+ const excludeButton=e.target.closest("button[data-exclude-id]");
+ if(excludeButton){
+   const record=rows.find(x=>x.id===excludeButton.dataset.excludeId);if(!record)return;
+   record.manualExcluded=!record.manualExcluded;
+   try{persist();render();show(record.manualExcluded?"Zapis ostane v evidenci, vendar ni v seštevku.":"Zapis je ponovno vključen v seštevek.");}
+   catch{record.manualExcluded=!record.manualExcluded;show("Spremembe ni bilo mogoče shraniti.",true);}
+   return;
+ }
+ const dateButton=e.target.closest("button[data-save-date-id]");
+ if(dateButton){
+   const record=rows.find(x=>x.id===dateButton.dataset.saveDateId);if(!record)return;
+   const ctrl=dateButton.closest("details").querySelector('input[type="date"]');
+   const val=String(ctrl.value||"");
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(val)){show("Izberi datum transakcije.",true);return;}
+   const [y,m,d]=val.split("-").map(Number),actual=new Date(y,m-1,d,12);
+   if(y<2000||y>2100||actual.getFullYear()!==y||actual.getMonth()!==m-1||actual.getDate()!==d){show("Neveljaven datum.",true);return;}
+   const prev=[record.date,record.dateEstimated,record.userEditedDate];
+   record.date=actual.toISOString();record.dateEstimated=false;record.userEditedDate=true;
+   try{persist();rows.sort(sortRecords);render();show("Pravi datum je shranjen in ostane tudi po ponovnem uvozu.");}
+   catch{[record.date,record.dateEstimated,record.userEditedDate]=prev;show("Datuma ni bilo mogoče shraniti.",true);}
+   return;
+ }
+ const btn=e.target.closest("button[data-id]");if(!btn)return;
+ const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;
+ const changed=prompt("Popravi naziv trgovca:",r.description);
+ if(changed===null)return;const name=norm(changed).slice(0,90);if(!name)return;
+ if(r.merchantKey){
+   const storeId=merchantIdentity(r);
+   aliases[r.merchantKey]=name;
+   if(storeId)aliases["trgovec:"+storeId]=name;
+   rows.forEach(x=>{if(x.merchantKey&&(x.merchantKey===r.merchantKey||merchantIdentity(x)===storeId)){x.description=name;x.userEditedName=true;}});
+ }
+ else{r.description=name;r.userEditedName=true;}
+ try{persist();render();show("Naziv je shranjen in ostane tudi ob ponovnem uvozu.")}catch{show("Spremembe ni bilo mogoče shraniti.",true)}
+});
+$("add").addEventListener("click",()=>{$("form").hidden=false;$("pasteform").hidden=true;
+ const now=new Date();$("entrydate").value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");});
+$("cancel").addEventListener("click",()=>{$("form").hidden=true});
+$("save").addEventListener("click",()=>{
+ const description=norm($("description").value).slice(0,90);
+ const amount=Number(String($("amount").value).replace(",","."));
+ const kind=$("kind").value;
+ const value=String($("entrydate").value||""),m=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const d=m?new Date(+m[1],+m[2]-1,+m[3],12):null;
+ if(!description||!(amount>0)||!Number.isFinite(amount)||!allowed.has(kind)||!d||d.getDate()!==+m[3]||d.getMonth()!==+m[2]-1||d.getFullYear()!==+m[1]){show("Vpiši naziv, veljaven znesek in datum.",true);return}
+ rows.unshift({id:String(Date.now())+"-"+Math.random(),date:d.toISOString(),receivedAt:new Date().toISOString(),description,amount:Math.round(amount*100)/100,kind,merchantKey:null,fingerprint:null,review:false,dateEstimated:false,userEditedDate:true,manualExcluded:false,direction:kind==="priliv"?1:-1});
+ try{persist();$("form").hidden=true;$("description").value="";$("amount").value="";render();show("Transakcija dodana.")}
+ catch{rows.shift();show("Shranjevanje ni uspelo.",true)}
+});
+$("paste").addEventListener("click",()=>{$("pasteform").hidden=false;$("form").hidden=true});
+$("pastecancel").addEventListener("click",()=>{$("pasteform").hidden=true});
+$("parse").addEventListener("click",()=>{receive($("raw").value);$("raw").value="";$("pasteform").hidden=true});
+$("backup").addEventListener("click",()=>{
+ const data=JSON.stringify({version:3,exportedAt:new Date().toISOString(),rows,aliases},null,2);
+ const blob=new Blob([data],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="intesa-evidenca-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+});
+$("restore").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>5e6)throw new Error("Prevelika datoteka");
+  const x=JSON.parse(await file.text());
+  if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
+  if(!confirm("Združim "+x.rows.length+" zapisov iz varnostne kopije z obstoječo evidenco (brez brisanja)?"))return;
+  const restored=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,manualExcluded:!!r.manualExcluded,counterparty:r.counterparty?String(r.counterparty).slice(0,140):null,purpose:r.purpose?String(r.purpose).slice(0,180):null,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  const currentRows=rows,currentAliases=aliases;
+  const ids=new Set(rows.map(r=>r.id)),keys=new Set(rows.filter(r=>r.sourceKey).map(r=>r.sourceKey));
+  const merged=[...rows];let added=0;
+  for(const record of restored){
+    const previous=merged.find(r=>r.id===record.id||(record.sourceKey&&r.sourceKey===record.sourceKey));
+    if(previous){
+      // Popravke v kopiji obnovi le, če trenutna vrstica nima svojega popravka.
+      if(record.userEditedName&&!previous.userEditedName){previous.description=record.description;previous.userEditedName=true;}
+      if(record.userEditedDate&&!previous.userEditedDate){previous.date=record.date;previous.dateEstimated=false;previous.userEditedDate=true;}
+      continue;
+    }
+    merged.push(record);ids.add(record.id);if(record.sourceKey)keys.add(record.sourceKey);added++;
+  }
+  rows=merged.sort(sortRecords);
+  const sourceAliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
+  aliases={...sourceAliases,...aliases};
+  try{persist();render();show("Kopija združena: "+added+" dodatnih zapisov. Obstoječi popravki so ohranjeni.");}
+  catch(err){rows=currentRows;aliases=currentAliases;throw err;}
+ }catch(err){show("Obnovitev ni uspela: "+err.message,true)}
+ e.target.value="";
+});
+function importHash(){
+ const frag=location.hash;
+ if(!frag.startsWith("#tx="))return;
+ // Nikoli ne pustimo besedila obvestila v vidnem URL-ju.
+ history.replaceState(null,"",location.pathname+location.search);
+ try{receive(decodeURIComponent(frag.slice(4)))}catch{show("Besedila ni bilo mogoče prebrati.",true)}
+}
+render();importHash();
+})();
+</script></body></html>

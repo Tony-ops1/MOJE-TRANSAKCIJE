@@ -55,7 +55,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <div class="hero"><small>Poraba v tem mesecu</small><strong id="spent">0,00 €</strong><p>Informativna poraba iz prejetih obvestil · ni uradno bančno stanje</p></div>
 <div class="stats"><div class="stat"><small>Prilivi</small><strong id="income">0,00 €</strong></div><div class="stat"><small>Dvigi ATM</small><strong id="atm">0,00 €</strong></div></div>
 <div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
-<p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><div id="importpreview" class="last-import-preview" hidden></div><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="search-row"><input id="searchtx" type="search" placeholder="🔎 Išči trgovca ali znesek, npr. 2,60" aria-label="Iskanje po transakcijah"></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
+<p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><div id="importpreview" class="last-import-preview" hidden></div><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov in ne izbriše tvojih ročno popravljenih nazivov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="search-row"><input id="searchtx" type="search" placeholder="🔎 Išči trgovca ali znesek, npr. 2,60" aria-label="Iskanje po transakcijah"></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
 <div class="panel" id="form" hidden>
 <h2 id="formtitle">Dodaj transakcijo</h2>
 <label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
@@ -192,7 +192,7 @@ function parseIntesaBlock(raw,ordinal){
  const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
  return {id:"i-"+sourceKey,date:date.toISOString(),receivedAt:new Date().toISOString(),description,amount,kind,
    direction,merchantKey:merchant?merchant.key:null,source:"intesa-txt",sourceKey,review:false,
-   dateEstimated,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null};
+   dateEstimated,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null,userEditedName:false};
 }
 function parseIntesaFile(input){
  const parts=splitIntesaLog(input),seen=new Map(),result=[];
@@ -216,7 +216,7 @@ function receive(text){
  if(rows.some(r=>r.fingerprint===fingerprint&&Math.abs(now-new Date(r.receivedAt).getTime())<10000)){show("To obvestilo je že zabeleženo.");return}
  const fallback={pos:"Plačilo s kartico",atm:"Dvig gotovine",priliv:"Priliv",odliv:"Bančni odliv",prenos:"Prenos sredstev",kartica:"Kartična transakcija"};
  const isCardBooking=kind==="pos"&&/^odliv\s+[\d\s.,]+\s*(EUR|€)/i.test(s)&&/\b(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s);
- const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking};
+ const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,userEditedName:!!(merchant&&aliases[merchant.key])};
  rows.unshift(row);
  try{persist();show("Zabeleženo: "+row.description+" · "+format(row.amount));render()}
  catch{rows.shift();show("Shranjevanje ni uspelo. Preveri nastavitve shrambe Safarija.",true)}
@@ -318,11 +318,19 @@ $("importlogfile").addEventListener("change",async e=>{
   for(const record of imported){
     const previous=known.get(record.sourceKey);
     if(!previous){
+      // Ročno poimenovanje trgovca ima prednost tudi pri novih uvoženih obvestilih.
+      const savedName=record.merchantKey&&aliases[record.merchantKey];
+      if(typeof savedName==="string"&&norm(savedName)){
+        record.description=norm(savedName).slice(0,90);
+        record.userEditedName=true;
+      }
       updatedRows.push(record);
       known.set(record.sourceKey,record);
       added++;
       continue;
     }
+    // Obstoječe description in userEditedName pustimo nedotaknjeno!
+    // Ponovni uvoz lahko osveži le tehnične podatke, nikoli ročno popravljenega naziva.
     // Pri ponovnem uvozu popravimo znake prilivov in odlivov tudi v
     // starejših lokalnih zapisih, ne da bi izbrisali popravljen naziv.
     let changed=false;
@@ -362,9 +370,9 @@ $("items").addEventListener("click",e=>{
  const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;
  const changed=prompt("Popravi naziv trgovca:",r.description);
  if(changed===null)return;const name=norm(changed).slice(0,90);if(!name)return;
- if(r.merchantKey){aliases[r.merchantKey]=name;rows.forEach(x=>{if(x.merchantKey===r.merchantKey)x.description=name})}
- else r.description=name;
- try{persist();render();show("Naziv je popravljen.")}catch{show("Spremembe ni bilo mogoče shraniti.",true)}
+ if(r.merchantKey){aliases[r.merchantKey]=name;rows.forEach(x=>{if(x.merchantKey===r.merchantKey){x.description=name;x.userEditedName=true}})}
+ else{r.description=name;r.userEditedName=true;}
+ try{persist();render();show("Naziv je shranjen in ostane tudi ob ponovnem uvozu.")}catch{show("Spremembe ni bilo mogoče shraniti.",true)}
 });
 $("add").addEventListener("click",()=>{$("form").hidden=false;$("pasteform").hidden=true});
 $("cancel").addEventListener("click",()=>{$("form").hidden=true});
@@ -392,7 +400,7 @@ $("restore").addEventListener("change",async e=>{
   const x=JSON.parse(await file.text());
   if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
   if(!confirm("Obnovim "+x.rows.length+" zapisov? Trenutna evidenca bo zamenjana."))return;
-  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,direction:r.direction===1?1:r.direction===-1?-1:null}));
   aliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
   persist();render();show("Varnostna kopija obnovljena.");
  }catch(err){show("Obnovitev ni uspela: "+err.message,true)}

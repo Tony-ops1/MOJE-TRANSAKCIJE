@@ -83,7 +83,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo.</p>
 <label for="restore">Obnovi iz datoteke JSON</label><input id="restore" type="file" accept=".json,application/json">
 </details>
-<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Zapise brez datuma začasno pripišemo dnevu uvoza. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
+<p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Pri zapisih brez datuma datum uvoza prikažemo le kot informacijo, dokler ne nastaviš dejanskega datuma. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
 </main>
 <script>
 (function(){
@@ -105,7 +105,7 @@ function norm(s){return String(s||"").replace(/\s+/g," ").trim()}
 function merchantKey(s){return norm(s).toLocaleUpperCase("sl-SI").replace(/[^A-Z0-9ČŠŽ]/g,"")}
 function merchantFromText(s){
  let m=s.match(/(?:\bVI|\bMC|\bMA|\bVISA|\bMASTERCARD)\s*[-:]\s*([^\n,;]+)/i);
- if(!m)m=s.match(/(?:prejemnik|trgovec|prodajno mesto)\s*[:\-]\s*([^\n,;]+)/i);
+ if(!m)m=s.match(/(?:prejemnik|trgovec|prodajno mesto)\s*[:\- ]+\s*([^\n,;]+)/i);
  if(!m)return null;
  let raw=norm(m[1]).replace(/\b(?:D\s*\.?\s*O\s*\.?\s*O\s*\.?|D\s+O\s+O)\s*K?\s*$/i,"").replace(/\s+(?:SLOVENIJA)\s*$/i,"").trim().slice(0,100);
  if(!raw)return null;
@@ -119,8 +119,8 @@ function classify(s,merchant){
  const t=s.toLocaleLowerCase("sl-SI");
  if(/nov dokument|v arhivu|prijav|gesl|potrditven|avtentikac|enkratn|koda za|\bpin\b|verifikacij/.test(t))return null;
  if(/bankomat|\batm\b|dvig.{0,30}gotovin/.test(t))return "atm";
- if(/priliv|dobropis|prejet.{0,30}(nakazil|plačil)/.test(t))return "priliv";
  if(/prenos sredstev|med lastnimi|med račun/.test(t))return "prenos";
+ if(/priliv|dobropis|prejet.{0,30}(nakazil|plačil)/.test(t))return "priliv";
  if(/pos\b|nakup|plačilo s kartico|placilo s kartico/.test(t))return "pos";
  if(merchant&&(/kartic|transakcij/.test(t)||/(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s)))return "pos";
  if(/odliv|nakazil|plačilo računa|plačilo predračuna/.test(t))return "odliv";
@@ -136,21 +136,36 @@ function amountFromText(s){
 }
 function dateFromText(s){
  const m=s.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*(?:ob\s*)?(\d{1,2}):(\d{2})/i);
- if(m){const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);if(!isNaN(d))return d.toISOString()}
+ if(m){
+   const d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);
+   if(d.getDate()===+m[1]&&d.getMonth()===+m[2]-1&&d.getFullYear()===+m[3]&&d.getHours()===+m[4]&&d.getMinutes()===+m[5])return d.toISOString();
+ }
  return new Date().toISOString();
 }
 
 /* Uvoz lokalnega dnevnika, ki ga Apple Bližnjice ustvarijo na iPhonu.
    Koda se izvaja samo v brskalniku. Besedilo se ne pošilja nikamor. */
 function splitIntesaLog(input){
+ // Vsak finančni dogodek je glava + ena vrstica podrobnosti. Ne pripenjaj
+ // nepovezanih push-obvestil prejšnjemu plačilu: to je prej spreminjalo ID.
  const lines=String(input||"").replace(/\uFEFF/g,"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean);
  const start=/^(?:priliv|odliv)\s+\d[\d\s.,]*\s*(?:EUR|€)\s*$|^avtorizacija\s+plačila\b|^z vašo kartico je bila izvršena\b/i;
- let groups=[],part=[];
- for(const line of lines){
-  if(start.test(line)&&part.length){groups.push(part.join("\n"));part=[];}
-  part.push(line);
+ const otherNotice=/^(?:obvestilo o\b|moji dokumenti\b|nov dokument\b|transakcijski račun$|plačila$|plačilo withpay\/flik\b|plačano z #withpay$|hrana$)/i;
+ const groups=[];
+ for(let i=0;i<lines.length;i++){
+  const header=lines[i];
+  if(!start.test(header))continue;
+  const next=lines[i+1]||"";
+  const card=/^z vašo kartico je bila izvršena/i.test(header);
+  const auth=/^avtorizacija plačila/i.test(header);
+  const validDetail=!start.test(next)&&!otherNotice.test(next)&&(
+    card?/^\d{1,2}\.\d{1,2}\.20\d{2}\s+\d{1,2}:\d{2}/.test(next):
+    auth?/^znesek\s+\d/i.test(next):
+    !!next
+  );
+  if(validDetail){groups.push(header+"\n"+next);i++;}
+  else groups.push(header);
  }
- if(part.length)groups.push(part.join("\n"));
  return groups;
 }
 function merchantInLog(raw){
@@ -184,6 +199,10 @@ function parseIntesaBlock(raw,ordinal){
  else if(head&&merchant&&kind==="odliv")kind="pos";
  const fallback=kind==="prenos"?"Prenos sredstev":kind==="priliv"?"Priliv":kind==="odliv"?"Odliv":kind==="atm"?"Bankomat":"Kartično plačilo";
  let description=merchant?(aliases[merchant.key]||merchant.name):fallback;
+ const partyMatch=head&&!merchant?raw.split("\n")[1]?.match(/^([^:]{1,140}):\s*(.{1,180})$/):null;
+ const counterparty=partyMatch?norm(partyMatch[1]):null;
+ const purpose=partyMatch?norm(partyMatch[2]):null;
+ if(head&&!merchant&&purpose&&!isTransfer)description=purpose.slice(0,90);
  if(isTransfer){
    const counterparty=details.replace(/:\s*prenos sredstev.*$/i,"").trim();
    if(counterparty&&!/^(prenos|odliv|priliv)/i.test(counterparty))description="Prenos sredstev – "+counterparty.slice(0,50);
@@ -197,8 +216,8 @@ function parseIntesaBlock(raw,ordinal){
  const normalized=norm(raw).toLocaleLowerCase("sl-SI");
  const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
  return {id:"i-"+sourceKey,date:date.toISOString(),receivedAt:new Date().toISOString(),description,amount,kind,
-   direction,merchantKey:merchant?merchant.key:null,source:"intesa-txt",sourceKey,review:false,
-   dateEstimated,userEditedDate:false,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null,userEditedName:false};
+   direction,merchantKey:merchant?merchant.key:null,counterparty,purpose,source:"intesa-txt",sourceKey,review:false,
+   dateEstimated,userEditedDate:false,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,manualExcluded:false,fingerprint:null,userEditedName:false};
 }
 function parseIntesaFile(input){
  const parts=splitIntesaLog(input),seen=new Map(),result=[];
@@ -222,7 +241,7 @@ function receive(text){
  if(rows.some(r=>r.fingerprint===fingerprint&&Math.abs(now-new Date(r.receivedAt).getTime())<10000)){show("To obvestilo je že zabeleženo.");return}
  const fallback={pos:"Plačilo s kartico",atm:"Dvig gotovine",priliv:"Priliv",odliv:"Bančni odliv",prenos:"Prenos sredstev",kartica:"Kartična transakcija"};
  const isCardBooking=kind==="pos"&&/^odliv\s+[\d\s.,]+\s*(EUR|€)/i.test(s)&&/\b(?:VI|MC|MA|VISA|MASTERCARD)\s*[-:]/i.test(s);
- const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,userEditedName:!!(merchant&&aliases[merchant.key])};
+ const row={id:String(now)+"-"+Math.random().toString(36).slice(2,8),date:dateFromText(s),receivedAt:new Date(now).toISOString(),description:merchant?(aliases[merchant.key]||merchant.name):fallback[kind],amount,kind,merchantKey:merchant?.key||null,fingerprint,review:kind==="kartica",phase:isCardBooking?"booked":kind==="pos"?"card":null,skipTotals:isCardBooking,manualExcluded:false,dateEstimated:!(/\b\d{1,2}\.\d{1,2}\.20\d{2}\s*(?:ob\s*)?\d{1,2}:\d{2}/i.test(s)),userEditedDate:false,userEditedName:!!(merchant&&aliases[merchant.key])};
  rows.unshift(row);
  try{persist();show("Zabeleženo: "+row.description+" · "+format(row.amount));render()}
  catch{rows.shift();show("Shranjevanje ni uspelo. Preveri nastavitve shrambe Safarija.",true)}
@@ -291,7 +310,7 @@ function render(){
  const missingDates=rows.filter(r=>r.dateEstimated&&!r.skipTotals).length;
  $("datestatus").textContent=missingDates?"Pozor: "+missingDates+" zapisov nima izvirnega datuma transakcije in zato niso v mesečnih seštevkih. Uredi datum iz bančnega izpiska.":"";
  const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !r.dateEstimated&&!isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
- const total=kinds=>month.filter(r=>!r.skipTotals&&!bookedIds.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
+ const total=kinds=>month.filter(r=>!r.skipTotals&&!r.manualExcluded&&!bookedIds.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
  $("spent").textContent=format(total(["pos","odliv"]));$("income").textContent=format(total(["priliv"]));$("atm").textContent=format(total(["atm"]));
  const f=$("filter").value,showLinked=$("showlinked").checked;
  const query=norm($("searchtx").value).toLocaleLowerCase("sl-SI");
@@ -304,13 +323,16 @@ function render(){
   const dir=r.direction===1?1:r.direction===-1?-1:label[2];
   const value=(dir===1?"+":"−")+format(Math.abs(Number(r.amount)||0));
   const matchedBooking=linked.has(r.id),isBooking=bookedIds.has(r.id),matchedCard=linkedCards.has(r.id);
-  const flag=r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>'
+  const flag=r.manualExcluded?'<span class="flag">Ročno izločeno iz seštevka</span>'
+    :r.status==="avtorizacija"?'<span class="flag">Avtorizacija · ni v porabi</span>'
     :isBooking?'<span class="flag linked">'+(matchedBooking?"Povezana knjižba":"Poznejša knjižba")+' · ni v porabi</span>'
     :matchedCard?'<span class="flag linked">Nakup · knjižba prejeta</span>'
     :r.review?'<span class="flag">Preveri dvojni zapis</span>':"";
   const dateInput=r.dateEstimated||isNaN(d)?"":[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   const editor='<details class="date-editor"><summary>✎ Uredi datum</summary><div class="date-editor-row"><input type="date" aria-label="Datum transakcije" value="'+esc(dateInput)+'"><button type="button" data-save-date-id="'+esc(r.id)+'">Shrani datum</button></div></details>';
-  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div><button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button>'+editor+'</div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
+  const extra=r.counterparty?'<div class="meta">'+(dir===1?"Od":"Za")+': '+esc(r.counterparty)+'</div>':"";
+  const exclude='<button type="button" class="edit" data-exclude-id="'+esc(r.id)+'">'+(r.manualExcluded?"↩ Vključi v seštevek":"⊖ Izloči iz seštevka")+'</button>';
+  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div>'+extra+'<button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button>'+editor+exclude+'</div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
  }).join("")||'<div class="empty">Ni transakcij v tem pogledu.</div>';
 }
 
@@ -324,9 +346,17 @@ $("importlogfile").addEventListener("change",async e=>{
   const before=rows;
   const updatedRows=rows.map(r=>({...r}));
   const known=new Map(updatedRows.filter(r=>r.sourceKey).map(r=>[r.sourceKey,r]));
+  const reusedLegacy=new Set();
   let added=0,corrected=0;
   for(const record of imported){
-    const previous=known.get(record.sourceKey);
+    let previous=known.get(record.sourceKey);
+    // Stare različice so k hashu pripenjale še nepovezana obvestila.
+    // Pri kartičnih plačilih z natančnim časom lahko tak star zapis
+    // varno povežemo z očiščenim zapisom, ne da ga ustvarimo drugič.
+    if(!previous&&!record.dateEstimated){
+      const candidates=updatedRows.filter(r=>r.source==="intesa-txt"&&!r.dateEstimated&&r.date===record.date&&r.kind===record.kind&&r.direction===record.direction&&Math.round(Number(r.amount)*100)===Math.round(record.amount*100)&&!reusedLegacy.has(r.id)&&merchantIdentity(r)===merchantIdentity(record));
+      if(candidates.length===1){previous=candidates[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;}
+    }
     if(!previous){
       // Ročno poimenovanje trgovca ima prednost tudi pri novih uvoženih obvestilih.
       const savedName=record.merchantKey&&aliases[record.merchantKey];
@@ -347,14 +377,19 @@ $("importlogfile").addEventListener("change",async e=>{
     for(const field of ["direction","kind","status","skipTotals","phase"]){
       if(previous[field]!==record[field]){previous[field]=record[field];changed=true;}
     }
+    if(record.counterparty&&!previous.counterparty){previous.counterparty=record.counterparty;changed=true;}
+    if(record.purpose&&!previous.purpose){previous.purpose=record.purpose;changed=true;}
+    if(!previous.userEditedName&&/^(Priliv|Odliv|Bančni odliv)$/i.test(norm(previous.description))&&record.description!==previous.description){
+      previous.description=record.description;changed=true;
+    }
     if(previous.dateEstimated&&!record.dateEstimated&&!previous.userEditedDate){
       previous.date=record.date;
       previous.dateEstimated=false;
       changed=true;
     }
-    if(changed)corrected++;
+    if(changed||reusedLegacy.has(previous.id))corrected++;
   }
-  if(added||corrected){
+  if(added||corrected||reusedLegacy.size){
     updatedRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
     rows=updatedRows;
     try{persist()}catch(err){rows=before;throw err;}
@@ -376,6 +411,14 @@ $("filter").addEventListener("change",render);
 $("searchtx").addEventListener("input",render);
 $("showlinked").addEventListener("change",render);
 $("items").addEventListener("click",e=>{
+ const excludeButton=e.target.closest("button[data-exclude-id]");
+ if(excludeButton){
+   const record=rows.find(x=>x.id===excludeButton.dataset.excludeId);if(!record)return;
+   record.manualExcluded=!record.manualExcluded;
+   try{persist();render();show(record.manualExcluded?"Zapis ostane v evidenci, vendar ni v seštevku.":"Zapis je ponovno vključen v seštevek.");}
+   catch{record.manualExcluded=!record.manualExcluded;show("Spremembe ni bilo mogoče shraniti.",true);}
+   return;
+ }
  const dateButton=e.target.closest("button[data-save-date-id]");
  if(dateButton){
    const record=rows.find(x=>x.id===dateButton.dataset.saveDateId);if(!record)return;
@@ -424,7 +467,7 @@ $("restore").addEventListener("change",async e=>{
   const x=JSON.parse(await file.text());
   if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
   if(!confirm("Obnovim "+x.rows.length+" zapisov? Trenutna evidenca bo zamenjana."))return;
-  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,manualExcluded:!!r.manualExcluded,counterparty:r.counterparty?String(r.counterparty).slice(0,140):null,purpose:r.purpose?String(r.purpose).slice(0,180):null,direction:r.direction===1?1:r.direction===-1?-1:null}));
   aliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
   persist();render();show("Varnostna kopija obnovljena.");
  }catch(err){show("Obnovitev ni uspela: "+err.message,true)}

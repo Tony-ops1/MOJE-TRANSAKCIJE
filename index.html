@@ -66,6 +66,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <h2 id="formtitle">Dodaj transakcijo</h2>
 <label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
 <label for="amount">Znesek (€)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal">
+<label for="entrydate">Datum transakcije</label><input id="entrydate" type="date">
 <label for="kind">Vrsta transakcije</label><select id="kind"><option value="pos">POS plačilo</option><option value="atm">Dvig ATM</option><option value="priliv">Priliv</option><option value="odliv">Odliv</option><option value="prenos">Prenos med računi</option><option value="kartica">Neznana kartična</option></select>
 <div class="actions"><button class="primary" id="save">Shrani</button><button id="cancel">Prekliči</button></div>
 </div>
@@ -80,7 +81,7 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <p>GitHub Pages nima pravice brati te datoteke brez tvoje izbire. Zato za zdaj uvoz opraviš z enim pritiskom; zajem obvestil v datoteko lahko poteka brez odpiranja brskalnika, če ga iOS dovoli.</p>
 <p>Če se v Bližnjicah ponovi napaka »datoteka že obstaja«, preveri dejanje »Dodaj na konec« in pravice shranjevanja. Ne izbriši obstoječe datoteke, dokler nimaš varnostne kopije.</p></details>
 <details><summary>💾 Varnostna kopija in obnovitev</summary>
-<p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo.</p>
+<p>Podatki so shranjeni v lokalni shrambi Safarija. Če izbrišeš podatke spletnih mest, jih lahko izgubiš. Redno izvozi kopijo. Obnovitev kopije doda manjkajoče zapise, obstoječih pa ne izbriše.</p>
 <label for="restore">Obnovi iz datoteke JSON</label><input id="restore" type="file" accept=".json,application/json">
 </details>
 <p class="hint">GitHub gosti samo kodo, lokalna datoteka in podatki v Safariju se na GitHub ne nalagajo. Uvoz je ročen, zajem s pomočjo Bližnjic pa je odvisen od iOS. Avtorizacije niso končna plačila. Pri karticah šteje samo prvotno obvestilo; poznejše knjižbe so zgolj evidenca in ne vplivajo na porabo. Nakazila med lastnimi računi niso poraba. Pri zapisih brez datuma datum uvoza prikažemo le kot informacijo, dokler ne nastaviš dejanskega datuma. Ne vnašaj gesel, PIN-ov ali potrditvenih kod.</p>
@@ -354,12 +355,31 @@ $("importlogfile").addEventListener("change",async e=>{
     // Pri kartičnih plačilih z natančnim časom lahko tak star zapis
     // varno povežemo z očiščenim zapisom, ne da ga ustvarimo drugič.
     if(!previous&&!record.dateEstimated){
-      const candidates=updatedRows.filter(r=>r.source==="intesa-txt"&&!r.dateEstimated&&r.date===record.date&&r.kind===record.kind&&r.direction===record.direction&&Math.round(Number(r.amount)*100)===Math.round(record.amount*100)&&!reusedLegacy.has(r.id)&&merchantIdentity(r)===merchantIdentity(record));
-      if(candidates.length===1){previous=candidates[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;}
+      const candidates=updatedRows.filter(r=>!r.dateEstimated&&r.date===record.date&&
+        (r.kind===record.kind||(r.kind==="kartica"&&record.kind==="pos"))&&
+        (r.direction==null||r.direction===record.direction)&&
+        Math.round(Number(r.amount)*100)===Math.round(record.amount*100)&&
+        !reusedLegacy.has(r.id)&&
+        (merchantIdentity(r)===merchantIdentity(record)||(r.source!=="intesa-txt"&&!r.merchantKey&&r.kind==="kartica")));
+      if(candidates.length===1){previous=candidates[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;previous.source="intesa-txt";}
+    }
+    // Pri starih nedatiranih zapisih popravi hash le ob nedvoumnem ujemanju.
+    // Dveh resničnih nakazil z enakim zneskom NE združuj!
+    if(!previous&&record.dateEstimated){
+      const similar=other=>other.kind===record.kind&&other.direction===record.direction&&
+        Math.round(Number(other.amount)*100)===Math.round(record.amount*100)&&
+        ((record.merchantKey&&other.merchantKey===record.merchantKey)||
+         (!record.merchantKey&&!other.merchantKey&&
+          (other.description===record.description||/^(Priliv|Odliv|Bančni odliv)$/i.test(other.description))));
+      const importedMatches=imported.filter(similar);
+      const oldMatches=updatedRows.filter(r=>r.source==="intesa-txt"&&r.dateEstimated&&!reusedLegacy.has(r.id)&&similar(r));
+      if(importedMatches.length===1&&oldMatches.length===1){
+        previous=oldMatches[0];known.set(record.sourceKey,previous);reusedLegacy.add(previous.id);previous.sourceKey=record.sourceKey;
+      }
     }
     if(!previous){
       // Ročno poimenovanje trgovca ima prednost tudi pri novih uvoženih obvestilih.
-      const savedName=record.merchantKey&&aliases[record.merchantKey];
+      const key=merchantIdentity(record),savedName=(record.merchantKey&&aliases[record.merchantKey])||(record.merchantKey&&aliases["trgovec:"+key]);
       if(typeof savedName==="string"&&norm(savedName)){
         record.description=norm(savedName).slice(0,90);
         record.userEditedName=true;
@@ -437,18 +457,26 @@ $("items").addEventListener("click",e=>{
  const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;
  const changed=prompt("Popravi naziv trgovca:",r.description);
  if(changed===null)return;const name=norm(changed).slice(0,90);if(!name)return;
- if(r.merchantKey){aliases[r.merchantKey]=name;rows.forEach(x=>{if(x.merchantKey===r.merchantKey){x.description=name;x.userEditedName=true}})}
+ if(r.merchantKey){
+   const storeId=merchantIdentity(r);
+   aliases[r.merchantKey]=name;
+   if(storeId)aliases["trgovec:"+storeId]=name;
+   rows.forEach(x=>{if(x.merchantKey&&(x.merchantKey===r.merchantKey||merchantIdentity(x)===storeId)){x.description=name;x.userEditedName=true;}});
+ }
  else{r.description=name;r.userEditedName=true;}
  try{persist();render();show("Naziv je shranjen in ostane tudi ob ponovnem uvozu.")}catch{show("Spremembe ni bilo mogoče shraniti.",true)}
 });
-$("add").addEventListener("click",()=>{$("form").hidden=false;$("pasteform").hidden=true});
+$("add").addEventListener("click",()=>{$("form").hidden=false;$("pasteform").hidden=true;
+ const now=new Date();$("entrydate").value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");});
 $("cancel").addEventListener("click",()=>{$("form").hidden=true});
 $("save").addEventListener("click",()=>{
  const description=norm($("description").value).slice(0,90);
  const amount=Number(String($("amount").value).replace(",","."));
  const kind=$("kind").value;
- if(!description||!(amount>0)||!Number.isFinite(amount)||!allowed.has(kind)){show("Vpiši naziv in veljaven znesek.",true);return}
- rows.unshift({id:String(Date.now())+"-"+Math.random(),date:new Date().toISOString(),receivedAt:new Date().toISOString(),description,amount:Math.round(amount*100)/100,kind,merchantKey:null,fingerprint:null,review:false});
+ const value=String($("entrydate").value||""),m=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const d=m?new Date(+m[1],+m[2]-1,+m[3],12):null;
+ if(!description||!(amount>0)||!Number.isFinite(amount)||!allowed.has(kind)||!d||d.getDate()!==+m[3]||d.getMonth()!==+m[2]-1||d.getFullYear()!==+m[1]){show("Vpiši naziv, veljaven znesek in datum.",true);return}
+ rows.unshift({id:String(Date.now())+"-"+Math.random(),date:d.toISOString(),receivedAt:new Date().toISOString(),description,amount:Math.round(amount*100)/100,kind,merchantKey:null,fingerprint:null,review:false,dateEstimated:false,userEditedDate:true,manualExcluded:false,direction:kind==="priliv"?1:-1});
  try{persist();$("form").hidden=true;$("description").value="";$("amount").value="";render();show("Transakcija dodana.")}
  catch{rows.shift();show("Shranjevanje ni uspelo.",true)}
 });
@@ -466,10 +494,20 @@ $("restore").addEventListener("change",async e=>{
   if(file.size>5e6)throw new Error("Prevelika datoteka");
   const x=JSON.parse(await file.text());
   if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
-  if(!confirm("Obnovim "+x.rows.length+" zapisov? Trenutna evidenca bo zamenjana."))return;
-  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,manualExcluded:!!r.manualExcluded,counterparty:r.counterparty?String(r.counterparty).slice(0,140):null,purpose:r.purpose?String(r.purpose).slice(0,180):null,direction:r.direction===1?1:r.direction===-1?-1:null}));
-  aliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
-  persist();render();show("Varnostna kopija obnovljena.");
+  if(!confirm("Združim "+x.rows.length+" zapisov iz varnostne kopije z obstoječo evidenco (brez brisanja)?"))return;
+  const restored=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,manualExcluded:!!r.manualExcluded,counterparty:r.counterparty?String(r.counterparty).slice(0,140):null,purpose:r.purpose?String(r.purpose).slice(0,180):null,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  const currentRows=rows,currentAliases=aliases;
+  const ids=new Set(rows.map(r=>r.id)),keys=new Set(rows.filter(r=>r.sourceKey).map(r=>r.sourceKey));
+  const merged=[...rows];let added=0;
+  for(const record of restored){
+    if(ids.has(record.id)||(record.sourceKey&&keys.has(record.sourceKey)))continue;
+    merged.push(record);ids.add(record.id);if(record.sourceKey)keys.add(record.sourceKey);added++;
+  }
+  rows=merged.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sourceAliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
+  aliases={...sourceAliases,...aliases};
+  try{persist();render();show("Kopija združena: "+added+" dodatnih zapisov. Obstoječi popravki so ohranjeni.");}
+  catch(err){rows=currentRows;aliases=currentAliases;throw err;}
  }catch(err){show("Obnovitev ni uspela: "+err.message,true)}
  e.target.value="";
 });

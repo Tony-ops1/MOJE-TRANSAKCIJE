@@ -220,16 +220,35 @@ function parseIntesaBlock(raw,ordinal){
    direction,merchantKey:merchant?merchant.key:null,counterparty,purpose,source:"intesa-txt",sourceKey,review:false,
    dateEstimated,userEditedDate:false,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,manualExcluded:false,fingerprint:null,userEditedName:false};
 }
+function previousSourceKeys(input){
+ // Prepoznaj stare ID-je iz aplikacije pred čiščenjem nepovezanih push-obvestil.
+ // Enak originalni dnevnik je treba po nadgradnji povezati z istimi vrsticami.
+ const lines=String(input||"").replace(/\uFEFF/g,"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean);
+ const start=/^(?:priliv|odliv)\s+\d[\d\s.,]*\s*(?:EUR|€)\s*$|^avtorizacija\s+plačila\b|^z vašo kartico je bila izvršena\b/i;
+ const groups=[];let part=[];
+ for(const line of lines){
+   if(start.test(line)&&part.length){groups.push(part.join("\n"));part=[];}
+   part.push(line);
+ }
+ if(part.length)groups.push(part.join("\n"));
+ const seen=new Map(),keys=[];
+ for(const raw of groups){
+   const key=norm(raw).toLocaleLowerCase("sl-SI");
+   const count=(seen.get(key)||0)+1;seen.set(key,count);
+   if(!start.test(raw.split("\n")[0]))continue;
+   keys.push("txt-"+hash(key)+"-"+hash([...key].reverse().join(""))+"-"+count);
+ }
+ return keys;
+}
 function parseIntesaFile(input){
- const parts=splitIntesaLog(input),seen=new Map(),result=[];
- for(const part of parts){
-  const key=norm(part).toLocaleLowerCase("sl-SI");
+ const parts=splitIntesaLog(input),legacyKeys=previousSourceKeys(input),seen=new Map(),result=[];
+ for(let i=0;i<parts.length;i++){
+  const part=parts[i],key=norm(part).toLocaleLowerCase("sl-SI");
   const count=(seen.get(key)||0)+1;seen.set(key,count);
   const entry=parseIntesaBlock(part,count);
-  if(entry)result.push(entry);
+  if(entry){entry.oldSourceKey=legacyKeys[i]||null;result.push(entry);}
  }
- // Isti znesek in opis lahko pomenita več resničnih nakazil.
- // Vse pojavitve v datoteki ohranimo; samo ponovni uvoz iste pojavitve preskočimo.
+ // Različna dejanska plačila enake vrednosti ostanejo ločena.
  return result;
 }
 
@@ -350,7 +369,17 @@ $("importlogfile").addEventListener("change",async e=>{
   const reusedLegacy=new Set();
   let added=0,corrected=0;
   for(const record of imported){
+    const previousKey=record.oldSourceKey;
+    delete record.oldSourceKey;
     let previous=known.get(record.sourceKey);
+    if(!previous&&previousKey&&known.has(previousKey)){
+      previous=known.get(previousKey);
+      if(previous.sourceKey!==record.sourceKey){
+        previous.sourceKey=record.sourceKey;
+        known.set(record.sourceKey,previous);
+        reusedLegacy.add(previous.id);
+      }
+    }
     // Stare različice so k hashu pripenjale še nepovezana obvestila.
     // Pri kartičnih plačilih z natančnim časom lahko tak star zapis
     // varno povežemo z očiščenim zapisom, ne da ga ustvarimo drugič.

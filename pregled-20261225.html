@@ -30,6 +30,12 @@ select{width:auto;max-width:50%}.list{border-radius:20px;overflow:hidden;border:
 .item:last-child{border-bottom:0}.symbol{width:41px;height:41px;display:grid;place-items:center;background:#1c435c;border-radius:13px;font-size:20px;flex-shrink:0}
 .details{flex:1;min-width:0}.name{font-weight:700;font-size:15px;overflow-wrap:anywhere}.meta{color:#a1b9ce;font-size:11px;margin-top:6px}.amount{font-weight:750;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:4px}.negative{color:#ffb9c1}.positive{color:#9befc6}
 .edit{font-size:12px;margin-top:9px;padding:0;background:transparent;border:0;color:#8cdaff;text-decoration:underline}
+details.date-editor{padding:0;margin:7px 0 0;border:0;background:none}
+details.date-editor summary{font-size:12px;color:#8cdaff;font-weight:600;text-decoration:underline}
+.date-editor-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.date-editor-row input{width:160px;max-width:100%;font-size:13px}
+.date-editor-row button{font-size:12px;padding:10px}
+#datestatus{color:#ebd39b;margin:9px 0}
 .flag{font-size:10px;border:1px solid #b79348;color:#ffe3a3;border-radius:20px;padding:2px 5px;margin-left:4px}
 .flag.linked{color:#b4edcf;border-color:#437c6a}
 .linked-options{font-size:12px;color:#b8d5e7;padding:9px 5px 13px}
@@ -54,8 +60,8 @@ ol{padding-left:19px}li{margin:9px 0}.hint{font-size:12px;color:#9eb9ca;line-hei
 <div id="notice" class="banner" hidden role="status"></div>
 <div class="hero"><small>Poraba v tem mesecu</small><strong id="spent">0,00 €</strong><p>Informativna poraba iz prejetih obvestil · ni uradno bančno stanje</p></div>
 <div class="stats"><div class="stat"><small>Prilivi</small><strong id="income">0,00 €</strong></div><div class="stat"><small>Dvigi ATM</small><strong id="atm">0,00 €</strong></div></div>
-<div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
-<p class="hint" style="color:#aff0d3">✓ NOVA RAZLIČICA 25. 12. 2026 – preveri spodaj v iskalniku NYX</p><p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><div id="importpreview" class="last-import-preview" hidden></div><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov in ne izbriše tvojih ročno popravljenih nazivov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="search-row"><input id="searchtx" type="search" placeholder="🔎 Išči trgovca ali znesek, npr. 2,60" aria-label="Iskanje po transakcijah"></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
+<p id="datestatus" class="hint" role="status"></p><div class="actions"><button class="primary" id="importlog">📂 Uvozi transakcije.txt</button><input type="file" id="importlogfile" accept=".txt,text/plain" multiple hidden><button id="add">+ Dodaj transakcijo</button><button id="paste">Prilepi obvestilo</button><button id="backup">Shrani kopijo</button></div>
+<p class="hint" style="color:#aff0d3">✓ NOVA RAZLIČICA 25. 12. 2026 – preveri spodaj v iskalniku NYX</p><p id="lastimport" class="hint" role="status">Zadnji uvoz te različice: še ni zabeležen.</p><div id="importpreview" class="last-import-preview" hidden></div><p id="importhelp" class="hint">V aplikaciji Datoteke izberi: Na mojem iPhonu → INTESA → transakcije.txt. Ponoven uvoz ne podvoji zapisov in ne izbriše ročno popravljenih nazivov ali datumov. Samo prvotno obvestilo o kartičnem plačilu šteje v porabo. Poznejše bančne knjižbe se ohranijo, a ne štejejo in so privzeto skrite, tudi če ujemanje ni gotovo. Če najnovejših plačil ni, preveri, ali so že v transakcije.txt. Podatki ostanejo v brskalniku.</p><section><div class="sectionhead"><h2>Transakcije <span id="count"></span></h2><select id="filter" aria-label="Filter"><option value="all">Vse</option><option value="pos">POS</option><option value="atm">ATM</option><option value="priliv">Prilivi</option><option value="odliv">Odlivi</option><option value="prenos">Prenosi</option><option value="kartica">Preveri</option></select></div><div class="search-row"><input id="searchtx" type="search" placeholder="🔎 Išči trgovca ali znesek, npr. 2,60" aria-label="Iskanje po transakcijah"></div><div class="linked-options"><label><input id="showlinked" type="checkbox"> Prikaži tudi poznejše bančne knjižbe <small id="linkedcount"></small></label></div><div class="list" id="items"><div class="empty">Še ni transakcij.</div></div></section>
 <div class="panel" id="form" hidden>
 <h2 id="formtitle">Dodaj transakcijo</h2>
 <label for="description">Naziv</label><input id="description" maxlength="90" placeholder="npr. Mercator">
@@ -192,7 +198,7 @@ function parseIntesaBlock(raw,ordinal){
  const sourceKey="txt-"+hash(normalized)+"-"+hash([...normalized].reverse().join(""))+"-"+ordinal;
  return {id:"i-"+sourceKey,date:date.toISOString(),receivedAt:new Date().toISOString(),description,amount,kind,
    direction,merchantKey:merchant?merchant.key:null,source:"intesa-txt",sourceKey,review:false,
-   dateEstimated,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null,userEditedName:false};
+   dateEstimated,userEditedDate:false,phase:auth?"authorization":card?"card":"booked",status:auth?"avtorizacija":null,skipTotals:auth,fingerprint:null,userEditedName:false};
 }
 function parseIntesaFile(input){
  const parts=splitIntesaLog(input),seen=new Map(),result=[];
@@ -282,7 +288,9 @@ function render(){
  const linked=relatedBookings(rows),linkedCards=new Set(linked.values());
  const bookings=rows.filter(r=>paymentPhase(r)==="booked"&&r.kind==="pos");
  const bookedIds=new Set(bookings.map(r=>r.id));
- const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
+ const missingDates=rows.filter(r=>r.dateEstimated&&!r.skipTotals).length;
+ $("datestatus").textContent=missingDates?"Pozor: "+missingDates+" zapisov nima izvirnega datuma transakcije in zato niso v mesečnih seštevkih. Uredi datum iz bančnega izpiska.":"";
+ const now=new Date(),month=rows.filter(r=>{const d=new Date(r.date);return !r.dateEstimated&&!isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
  const total=kinds=>month.filter(r=>!r.skipTotals&&!bookedIds.has(r.id)&&kinds.includes(r.kind)).reduce((n,r)=>n+Number(r.amount||0),0);
  $("spent").textContent=format(total(["pos","odliv"]));$("income").textContent=format(total(["priliv"]));$("atm").textContent=format(total(["atm"]));
  const f=$("filter").value,showLinked=$("showlinked").checked;
@@ -292,7 +300,7 @@ function render(){
  $("linkedcount").textContent="("+bookings.length+")";
  $("items").innerHTML=view.map(r=>{
   const label=labels[r.kind]||labels.kartica,d=new Date(r.date);
-  const date=r.dateEstimated?"Datum ni v obvestilu · uvoženo "+(isNaN(d)?"":d.toLocaleDateString("sl-SI")):(isNaN(d)?"Datum ni znan":d.toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit"}));
+  const date=r.dateEstimated?"Datum transakcije ni znan · uvoženo "+(isNaN(d)?"":d.toLocaleDateString("sl-SI")):(isNaN(d)?"Datum ni znan":d.toLocaleString("sl-SI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit"}));
   const dir=r.direction===1?1:r.direction===-1?-1:label[2];
   const value=(dir===1?"+":"−")+format(Math.abs(Number(r.amount)||0));
   const matchedBooking=linked.has(r.id),isBooking=bookedIds.has(r.id),matchedCard=linkedCards.has(r.id);
@@ -300,7 +308,9 @@ function render(){
     :isBooking?'<span class="flag linked">'+(matchedBooking?"Povezana knjižba":"Poznejša knjižba")+' · ni v porabi</span>'
     :matchedCard?'<span class="flag linked">Nakup · knjižba prejeta</span>'
     :r.review?'<span class="flag">Preveri dvojni zapis</span>':"";
-  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div><button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button></div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
+  const dateInput=r.dateEstimated||isNaN(d)?"":[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  const editor='<details class="date-editor"><summary>✎ Uredi datum</summary><div class="date-editor-row"><input type="date" aria-label="Datum transakcije" value="'+esc(dateInput)+'"><button type="button" data-save-date-id="'+esc(r.id)+'">Shrani datum</button></div></details>';
+  return '<div class="item"><div class="symbol">'+label[1]+'</div><div class="details"><div class="name">'+esc(r.description)+flag+'</div><div class="meta">'+label[0]+' · '+date+'</div><button type="button" class="edit" data-id="'+esc(r.id)+'">✎ Uredi naziv</button>'+editor+'</div><div class="amount '+(dir===1?"positive":"negative")+'">'+value+'</div></div>';
  }).join("")||'<div class="empty">Ni transakcij v tem pogledu.</div>';
 }
 
@@ -337,7 +347,7 @@ $("importlogfile").addEventListener("change",async e=>{
     for(const field of ["direction","kind","status","skipTotals","phase"]){
       if(previous[field]!==record[field]){previous[field]=record[field];changed=true;}
     }
-    if(previous.dateEstimated&&!record.dateEstimated){
+    if(previous.dateEstimated&&!record.dateEstimated&&!previous.userEditedDate){
       previous.date=record.date;
       previous.dateEstimated=false;
       changed=true;
@@ -366,6 +376,20 @@ $("filter").addEventListener("change",render);
 $("searchtx").addEventListener("input",render);
 $("showlinked").addEventListener("change",render);
 $("items").addEventListener("click",e=>{
+ const dateButton=e.target.closest("button[data-save-date-id]");
+ if(dateButton){
+   const record=rows.find(x=>x.id===dateButton.dataset.saveDateId);if(!record)return;
+   const ctrl=dateButton.closest("details").querySelector('input[type="date"]');
+   const val=String(ctrl.value||"");
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(val)){show("Izberi datum transakcije.",true);return;}
+   const [y,m,d]=val.split("-").map(Number),actual=new Date(y,m-1,d,12);
+   if(y<2000||y>2100||actual.getFullYear()!==y||actual.getMonth()!==m-1||actual.getDate()!==d){show("Neveljaven datum.",true);return;}
+   const prev=[record.date,record.dateEstimated,record.userEditedDate];
+   record.date=actual.toISOString();record.dateEstimated=false;record.userEditedDate=true;
+   try{persist();rows.sort((a,b)=>new Date(b.date)-new Date(a.date));render();show("Pravi datum je shranjen in ostane tudi po ponovnem uvozu.");}
+   catch{[record.date,record.dateEstimated,record.userEditedDate]=prev;show("Datuma ni bilo mogoče shraniti.",true);}
+   return;
+ }
  const btn=e.target.closest("button[data-id]");if(!btn)return;
  const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;
  const changed=prompt("Popravi naziv trgovca:",r.description);
@@ -400,7 +424,7 @@ $("restore").addEventListener("change",async e=>{
   const x=JSON.parse(await file.text());
   if(!x||!Array.isArray(x.rows)||x.rows.length>20000||x.rows.some(r=>!allowed.has(r.kind)||typeof r.description!=="string"||!(Number(r.amount)>0)))throw new Error("Napačen format datoteke");
   if(!confirm("Obnovim "+x.rows.length+" zapisov? Trenutna evidenca bo zamenjana."))return;
-  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,direction:r.direction===1?1:r.direction===-1?-1:null}));
+  rows=x.rows.map(r=>({id:String(r.id||Date.now()+Math.random()),date:String(r.date||""),receivedAt:String(r.receivedAt||r.date||""),description:String(r.description).slice(0,90),amount:Math.round(Number(r.amount)*100)/100,kind:r.kind,merchantKey:r.merchantKey?String(r.merchantKey).slice(0,120):null,fingerprint:r.fingerprint?String(r.fingerprint):null,review:!!r.review,sourceKey:r.sourceKey?String(r.sourceKey).slice(0,150):null,source:r.source==="intesa-txt"?"intesa-txt":null,userEditedName:!!r.userEditedName,phase:["card","booked","authorization"].includes(r.phase)?r.phase:null,status:r.status==="avtorizacija"?"avtorizacija":null,skipTotals:!!r.skipTotals,dateEstimated:!!r.dateEstimated,userEditedDate:!!r.userEditedDate,direction:r.direction===1?1:r.direction===-1?-1:null}));
   aliases=x.aliases&&typeof x.aliases==="object"&&!Array.isArray(x.aliases)?x.aliases:{};
   persist();render();show("Varnostna kopija obnovljena.");
  }catch(err){show("Obnovitev ni uspela: "+err.message,true)}

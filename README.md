@@ -21,7 +21,7 @@ Zasebna HTML evidenca za iPhone. Koda je na GitHub Pages, transakcije pa ostanej
 - **Prvotno kartično obvestilo šteje v porabo; poznejša knjižba nikoli ne šteje znova.** Vsak obvestilni zapis o poznejšem kartičnem odlivu z oznako VI-/MC- je v običajnem seznamu skrit in izključen iz vsote, tudi če prvotnega kartičnega obvestila v datoteki še ni. Razkriješ ga s potrditvenim poljem »Prikaži tudi poznejše bančne knjižbe«. Kadar se znesek, trgovec in čas ujemajo, je par označen kot povezan. Podatki se ne brišejo. Dva dejanska kartična nakupa z enako vrednostjo se ne združita. Če prvotno obvestilo manjka, je tudi poraba lahko prenizka, zato je treba evidenco primerjati z banko. Plačila in prenosi, ki niso kartične knjižbe, ostanejo ločeni.
 - Več enakih odlivov brez časovnega žiga ostane v evidenci kot več ločenih zapisov. Enak znesek sam po sebi ne pomeni podvojitve.
 - **Prenosi sredstev** so ločeni od običajne porabe (tudi priliv in odliv istega prenosa).
-- Če datum v obvestilu ni naveden, se za razvrstitev začasno uporabi dan uvoza in vrstica dobi opozorilo. Mesečni seštevki zato niso bančni izpisek.
+- Če bančno obvestilo nima originalnega datuma transakcije (npr. »Priliv 10,00 EUR«), se datum uvoza pokaže samo kot informacija. Tak zapis ni v mesečnih seštevkih, dokler ne nastaviš dejanskega datuma z **Uredi datum → datum → Shrani datum**. Popravljen datum ostane ob naslednjem uvozu in se shrani tudi v varnostno kopijo. Ne ugibamo datuma iz vrstnega reda obvestil.
 - Spremembe imen trgovcev se shranijo lokalno. Datoteke se iz brskalnika **ne bere avtomatsko**: za nove zapise jo ponovno izberi.
 - **Shrani kopijo** izvozi JSON, iz katerega je mogoče evidenco obnoviti.
 
